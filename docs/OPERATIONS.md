@@ -51,9 +51,9 @@ and unpack it. Compare `release/SHA256SUMS` with a trusted copy, then install in
 
 ```sh
 sha256sum --check --quiet release/SHA256SUMS
-python3 -m venv /opt/rollbackproof-1.0.0rc1
-/opt/rollbackproof-1.0.0rc1/bin/python -m pip --isolated install --no-index --find-links ./wheelhouse --require-hashes -r ./release/requirements.lock
-/opt/rollbackproof-1.0.0rc1/bin/rollbackproof --version
+python3 -m venv /opt/rollbackproof-1.0.0rc2
+/opt/rollbackproof-1.0.0rc2/bin/python -m pip --isolated install --no-index --find-links ./wheelhouse --require-hashes -r ./release/requirements.lock
+/opt/rollbackproof-1.0.0rc2/bin/rollbackproof --version
 ```
 
 For an upgrade, create another environment and keep the old one until the new one is accepted. Finish or clean interrupted runs first.

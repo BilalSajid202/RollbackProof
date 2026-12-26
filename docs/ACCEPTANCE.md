@@ -5,7 +5,7 @@ predate the change.
 
 | | |
 | --- | --- |
-| Candidate | RollbackProof 1.0.0rc1, commit `6a23a49` |
+| Candidate | RollbackProof 1.0.0rc1, commit `6a23a49`. Version 1.0.0rc2 has the same program code and adds installation steps to the documents. |
 | Date | 2026-12-26 |
 | Recorded by | The implementer (Claude Code). **No independent reviewer has signed this record.** |
 | Environment | Debian 12 containers without a network, x86-64, bubblewrap 0.12.0, PostgreSQL 15, Django 4.2 (previous release) and 5.2 (candidate). Also Ubuntu 24.04 without a container on a GitHub runner, with bubblewrap 0.9.0, PostgreSQL 16, Python 3.12 and the supplied AppArmor profile. |
