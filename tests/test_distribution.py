@@ -160,7 +160,7 @@ def test_tampered_wheel_is_refused(bundle, tmp_path):
 def test_readme_links_work_outside_the_repository():
     """The package index shows the README, where relative links lead nowhere."""
     links = re.findall(r"\]\(([^)]+)\)", (ROOT / "README.md").read_text("utf-8"))
-    base = "https://github.com/BilalSajid202/DeployProof/blob/main/"
+    base = "https://github.com/BilalSajid202/RollbackProof/blob/main/"
     assert links and all(link.startswith(base) and (ROOT / link.removeprefix(base)).is_file() for link in links)
 
 

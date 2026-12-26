@@ -5,8 +5,6 @@ bundle to the release. A version on PyPI can be withdrawn but never replaced.
 
 **Once, by the owner**
 
-The repository still has its old name, DeployProof. If you rename it, do so first and use the new name in step 2. GitHub redirects old links.
-
 1. Create a PyPI account with two-factor authentication.
 2. Under *Publishing*, add a pending publisher for GitHub: project `rollbackproof`, owner `BilalSajid202`, repository `RollbackProof`, workflow
    `publish.yml`, environment `pypi`.

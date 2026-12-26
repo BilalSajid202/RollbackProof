@@ -33,7 +33,7 @@ unless the isolation is verified. Only exit 0 means the requested operation pass
 This is a release candidate. Version 1.0 waits for an independent review, see the open items in the acceptance record.
 
 You need Linux x86-64 with CPython 3.11 to 3.14, Git, bubblewrap, one Python environment for each release, and PostgreSQL 13 or later if
-you check with PostgreSQL. The [operator guide](https://github.com/BilalSajid202/DeployProof/blob/main/docs/OPERATIONS.md) covers installation, configuration, probes and recovery.
+you check with PostgreSQL. The [operator guide](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/OPERATIONS.md) covers installation, configuration, probes and recovery.
 
 ```sh
 rollbackproof plan --profile rollout     # matrix and prerequisites; runs no project code
@@ -41,7 +41,7 @@ rollbackproof check --profile rollout    # the real run
 rollbackproof clean --run RUN_ID         # only after a crash
 ```
 
-More: [rule catalog](https://github.com/BilalSajid202/DeployProof/blob/main/docs/RULES.md), [acceptance record](https://github.com/BilalSajid202/DeployProof/blob/main/docs/ACCEPTANCE.md), [benchmark](https://github.com/BilalSajid202/DeployProof/blob/main/docs/BENCHMARK.md), [pilot on a real project](https://github.com/BilalSajid202/DeployProof/blob/main/docs/PILOT.md), [specification](https://github.com/BilalSajid202/DeployProof/blob/main/RollbackProof-SRS.md), [implementation plan](https://github.com/BilalSajid202/DeployProof/blob/main/docs/PLAN.md).
+More: [rule catalog](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/RULES.md), [acceptance record](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/ACCEPTANCE.md), [benchmark](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/BENCHMARK.md), [pilot on a real project](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/PILOT.md), [specification](https://github.com/BilalSajid202/RollbackProof/blob/main/RollbackProof-SRS.md), [implementation plan](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/PLAN.md).
 
 ## Develop
 
@@ -54,8 +54,8 @@ python tools/build_bundle.py    # offline bundle in dist/
 ```
 
 On a disposable Ubuntu or Debian machine, `sh tools/test_native.sh` installs what the tests need and runs them without a container.
-Maintainers publish versions as described in [Release a version](https://github.com/BilalSajid202/DeployProof/blob/main/docs/RELEASING.md).
+Maintainers publish versions as described in [Release a version](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/RELEASING.md).
 
 ## License
 
-[MIT](https://github.com/BilalSajid202/DeployProof/blob/main/LICENSE)
+[MIT](https://github.com/BilalSajid202/RollbackProof/blob/main/LICENSE)

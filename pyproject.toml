@@ -26,7 +26,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/BilalSajid202/DeployProof"
+Repository = "https://github.com/BilalSajid202/RollbackProof"
 
 [project.scripts]
 rollbackproof = "rollbackproof.cli:entry"
