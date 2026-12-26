@@ -39,7 +39,7 @@ deployproof check --profile rollout    # the real run
 deployproof clean --run RUN_ID         # only after a crash
 ```
 
-More: [rule catalog](docs/RULES.md), [specification](DeployProof-SRS.md), [implementation plan](docs/PLAN.md).
+More: [rule catalog](docs/RULES.md), [acceptance record](docs/ACCEPTANCE.md), [benchmark](docs/BENCHMARK.md), [specification](DeployProof-SRS.md), [implementation plan](docs/PLAN.md).
 
 ## Develop
 
