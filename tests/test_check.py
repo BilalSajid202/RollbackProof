@@ -453,8 +453,10 @@ def test_other_engine_needs_review(project):
 
 def test_run_limit(project, private_home):
     p = project()
-    p.registry["limits"] = {"run_seconds": 3}
-    p.save()
+    p.probe_file("extra.py", "import time\n\n\ndef slow(probe):\n    time.sleep(50)\n    probe.check(True)\n")
+    p.add_probe("slow", "slow")
+    p.registry["limits"] = {"run_seconds": 5}
+    p.only("slow")
     value = p.run("check")
     assert codes(value) == ["CELL_NOT_EXECUTED", "RUN_TIMEOUT"] and value["exit"] == 3 and not leftovers(private_home)
 
