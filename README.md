@@ -54,6 +54,7 @@ python tools/build_bundle.py    # offline bundle in dist/
 ```
 
 On a disposable Ubuntu or Debian machine, `sh tools/test_native.sh` installs what the tests need and runs them without a container.
+Maintainers publish versions as described in [Release a version](https://github.com/BilalSajid202/DeployProof/blob/main/docs/RELEASING.md).
 
 ## License
 

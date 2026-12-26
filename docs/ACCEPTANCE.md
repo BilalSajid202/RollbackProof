@@ -2,11 +2,11 @@
 
 | | |
 | --- | --- |
-| Candidate | DeployProof 1.0.0rc1, product code of commit `e074eec` |
+| Candidate | DeployProof 1.0.0rc1, commit `6a23a49` |
 | Date | 2026-12-26 |
 | Recorded by | The implementer (Claude Code). **No independent reviewer has signed this record.** |
-| Environment | Debian 12 containers without a network, x86-64, bubblewrap 0.12.0, PostgreSQL 15, Django 4.2 (previous release) and 5.2 (candidate) |
-| Automated result | 280 passed, none skipped, on each of Python 3.11, 3.12, 3.13 and 3.14 |
+| Environment | Debian 12 containers without a network, x86-64, bubblewrap 0.12.0, PostgreSQL 15, Django 4.2 (previous release) and 5.2 (candidate). Also Ubuntu 24.04 without a container on a GitHub runner, with bubblewrap 0.9.0, PostgreSQL 16, Python 3.12 and the supplied AppArmor profile. |
+| Automated result | 281 passed, none skipped, on each of Python 3.11, 3.12, 3.13 and 3.14, and on Ubuntu without a container |
 
 **1.0 is not accepted yet.** The open items are listed at the end.
 
@@ -56,5 +56,5 @@ A [pilot on a real project](PILOT.md) then found five more, also fixed.
 | Independent review of blocking findings, isolation and limits | Needs a person other than the implementer |
 | Live acceptance in Claude Code and Codex | Not run. The skill files and the decision rule are tested with a stub. |
 | Reference benchmark with 16 GiB | No such machine was available |
-| Other hosts | Only Debian 12 in privileged containers was tested. A native host, other distributions and PostgreSQL versions other than 15 were not. |
+| Other hosts | Only Debian 12 in containers and a virtual Ubuntu 24.04 machine were tested. Other distributions and PostgreSQL versions other than 15 and 16 were not. |
 | Pilot by another team | The [pilot](PILOT.md) covers one open-source project, configured by the implementer |
