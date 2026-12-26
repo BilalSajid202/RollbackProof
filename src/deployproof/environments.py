@@ -21,6 +21,9 @@ _QUERY = ("import sys,json\ntry:\n import sqlite3;v=sqlite3.sqlite_version\nexce
           "print(json.dumps([list(sys.version_info[:3]),v]))")
 _BROAD = ("/", "/home", "/root", "/etc", "/var", "/run", "/tmp", "/dev", "/proc", "/sys", "/opt", "/srv", "/mnt", "/media", "/boot")
 _PIN = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*==\s*([^\s;,]+)\s*(;.*)?")
+_VERSION = re.compile(r"v?(?:(\d+)!)?(\d+(?:\.\d+)*)(?:[-_.]?(alpha|a|beta|b|preview|pre|c|rc)[-_.]?(\d*))?"
+                      r"(?:-(\d+)|[-_.]?(post|rev|r)[-_.]?(\d*))?(?:[-_.]?(dev)[-_.]?(\d*))?(?:\+([a-z0-9]+(?:[-_.][a-z0-9]+)*))?")
+_PRE = {"alpha": "a", "beta": "b", "preview": "rc", "pre": "rc", "c": "rc"}
 
 
 @dataclass(frozen=True)
@@ -151,15 +154,38 @@ def _locked(path: str, data: bytes) -> tuple[dict[str, set[str]], set[str]]:
     return versions, needed
 
 
+def _version(text: str) -> tuple[tuple | str, str]:
+    """Split a version into its comparable public part and its local label, so 4.6 equals 4.6.0 (PEP 440)."""
+    match = _VERSION.fullmatch(text.strip().lower())
+    if match is None:
+        return text, ""
+    epoch, release, pre, pre_number, dash, post, post_number, dev, dev_number, local = match.groups()
+    numbers = [int(n) for n in release.split(".")]
+    while len(numbers) > 1 and not numbers[-1]:
+        numbers.pop()
+    return (int(epoch or 0), tuple(numbers), (_PRE.get(pre, pre), int(pre_number or 0)) if pre else None,
+            int(dash or post_number or 0) if dash or post else None, int(dev_number or 0) if dev else None), \
+        re.sub(r"[-_]", ".", local or "")
+
+
+def _satisfies(installed: str, pinned: str) -> bool:
+    """A pin without a local label accepts any build of that version, as pip does."""
+    (have, build), (want, label) = _version(installed), _version(pinned)
+    return have == want and label in ("", build)
+
+
 def compare_lock(environment: Environment, path: str, data: bytes | None) -> None:
     if data is None:
         raise Stop("DEPENDENCY_MISMATCH", "the lock file is not part of the commit")
     versions, needed = _locked(path, data)
     installed = environment.packages
-    wrong = {name for name, version in installed.items() if name in versions and version not in versions[name]}
-    wrong |= {name for name in needed if name not in installed}
-    if wrong or "django" not in versions:
-        raise Stop("DEPENDENCY_MISMATCH", references=tuple(sorted(wrong)))
+    wrong = {name: f"{name} {version}, lock file: {' or '.join(sorted(versions[name]))}" for name, version in installed.items()
+             if name in versions and not any(_satisfies(version, pin) for pin in versions[name])}
+    wrong |= {name: f"{name} is not installed" for name in needed if name not in installed}
+    if "django" not in versions:
+        wrong["django"] = "django is not in the lock file"
+    if wrong:
+        raise Stop("DEPENDENCY_MISMATCH", references=tuple(wrong[name] for name in sorted(wrong)))
 
 
 def supported_host() -> bool:

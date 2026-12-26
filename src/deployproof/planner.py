@@ -6,7 +6,7 @@ import hashlib
 import json
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import __version__
@@ -205,13 +205,22 @@ def _refuse_nested(git: Git, registry: Registry) -> None:
 
 
 def _environment(plan: Plan, release: str, private: tuple[str, ...]) -> None:
+    """Check one release and name it in any finding, because both can have the same problem."""
+    try:
+        _inspect_release(plan, release, private)
+    except Stop as stop:
+        stop.finding = replace(stop.finding, references=(f"{release} release", *stop.finding.references))
+        raise
+
+
+def _inspect_release(plan: Plan, release: str, private: tuple[str, ...]) -> None:
     side = plan.runtime(release)
     environment = inspect(side.interpreter, private)
     plan.environments[release] = environment
     if "django" not in environment.packages:
-        raise Stop("DEPENDENCY_MISSING", "Django is not installed", references=(release,))
+        raise Stop("DEPENDENCY_MISSING", "Django is not installed")
     if plan.profile.engine == "postgres" and not {"psycopg", "psycopg2", "psycopg2-binary"} & set(environment.packages):
-        raise Stop("DEPENDENCY_MISSING", "no PostgreSQL driver is installed", references=(release,))
+        raise Stop("DEPENDENCY_MISSING", "no PostgreSQL driver is installed")
     if plan.git and release in plan.commits:
         if side.lock:
             compare_lock(environment, side.lock, plan.git.read(plan.commits[release], side.lock))

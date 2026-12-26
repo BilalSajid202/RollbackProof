@@ -111,7 +111,11 @@ def generate_settings(config):
     module.DATABASES = {"default": database}
     module.CACHES = {alias: {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": alias}
                      for alias in {"default", *(getattr(module, "CACHES", None) or {})}}
-    module.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    mailbox = "django.core.mail.backends.locmem.EmailBackend"
+    if hasattr(module, "MAILERS"):  # Django 6.1 or later refuses to start with both settings
+        module.MAILERS = {alias: {"BACKEND": mailbox} for alias in module.MAILERS or {}}
+    else:
+        module.EMAIL_BACKEND = mailbox
     module.LOGGING_CONFIG = None
     module.MEDIA_ROOT = "/tmp/media"
     module.ALLOWED_HOSTS = ["*"]
@@ -274,11 +278,24 @@ def reason_of(error):
             "OperationalError" in names and re.search(r"no such (table|column)|has no column", str(error)):
         return "SCHEMA_OBJECT_MISSING"
     for name, code in (("IntegrityError", "CONSTRAINT_VIOLATED"), ("DataError", "VALUE_REJECTED"), ("DatabaseError", "DATABASE_ERROR"),
-                       ("ImportError", "IMPORT_FAILED"), ("ObjectDoesNotExist", "ROW_MISSING"), ("FieldError", "FIELD_UNKNOWN"),
+                       ("ImportError", "IMPORT_FAILED"), ("ImproperlyConfigured", "SETTINGS_REJECTED"),
+                       ("ObjectDoesNotExist", "ROW_MISSING"), ("FieldError", "FIELD_UNKNOWN"),
                        ("LookupError", "VALUE_UNKNOWN"), ("ValueError", "VALUE_REJECTED"), ("OSError", "SYSTEM_ERROR")):
         if name in names:
             return code
     return "OTHER_EXCEPTION"
+
+
+def places_of(error):
+    """Name the innermost line of the probe and of the release. Lines are numbers only, their text may hold data."""
+    found, trace = {}, error.__traceback__
+    while trace is not None:
+        name = trace.tb_frame.f_code.co_filename
+        for kind in ("probes", "source"):
+            if name.startswith("/" + kind + "/"):
+                found[kind] = [kind, name[len(kind) + 2:], trace.tb_lineno]
+        trace = trace.tb_next
+    return [found[kind] for kind in ("probes", "source") if kind in found]
 
 
 class Probe:
@@ -329,7 +346,7 @@ def start(config, blocked):
     except (Failure, Skip):
         raise
     except BaseException as error:
-        raise Failure("failed", "startup", reason_of(error)) from None
+        raise Failure("failed", "startup", reason_of(error), places=places_of(error)) from None
     return schema, before
 
 
@@ -359,7 +376,7 @@ def step_migrate(config):
     except BaseException as error:
         # Insufficient privilege, unsupported feature and missing extension file say nothing about the release.
         status = "limitation" if state_of(error) in ("42501", "0A000", "58P01") else "failed"
-        raise Failure(status, "migration", reason_of(error), migration=FLAGS.get("migration", "")) from None
+        raise Failure(status, "migration", reason_of(error), migration=FLAGS.get("migration", ""), places=places_of(error)) from None
     reset_connection()
     return {"schema": schema.identity()[0], "tables": schema.tables(), "models": model_columns(), "applied": FLAGS.get("applied", 0),
             "project_engine": FLAGS["project_engine"]}
@@ -372,7 +389,7 @@ def step_fixture(config):
         try:
             load_callable(name)()
         except BaseException as error:
-            raise Failure("failed", "fixture", reason_of(error), index=index) from None
+            raise Failure("failed", "fixture", reason_of(error), index=index, places=places_of(error)) from None
         reset_connection()
         after = schema.contents()
         if after == contents:
@@ -401,7 +418,7 @@ def step_probe(config):
         skipped = type(error).__name__ in ("SkipTest", "Skipped")
         reason = reason_of(error)
         failure = Failure("skipped", "probe", "SKIPPED") if skipped else \
-            Failure("memory" if reason == "MEMORY_LIMIT" else "failed", "probe", reason)
+            Failure("memory" if reason == "MEMORY_LIMIT" else "failed", "probe", reason, places=places_of(error))
     try:
         reset_connection()
         changed = schema.identity() != before

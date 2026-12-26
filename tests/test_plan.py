@@ -186,6 +186,30 @@ def test_lock_file_of_the_commit(project, name, text, expected):
     assert codes(p.run("plan")) == expected
 
 
+@pytest.mark.parametrize("installed, pinned, accepted", [
+    ("4.6.0", "4.6", True), ("4.6", "4.6.0", True), ("4.6.1", "4.6", False), ("4.60", "4.6", False), ("10", "1", False),
+    ("1.0rc1", "1.0.0-RC.1", True), ("1.0rc1", "1.0", False), ("1.0a1", "1.0b1", False), ("1.0.post2", "1.0-2", True),
+    ("1.0.dev3", "1.0", False), ("1!1.0", "1.0", False), ("2.1+cpu", "2.1", True), ("2.1", "2.1+cpu", False),
+    ("2.1+cu.118", "2.1+cu-118", True), ("custom", "custom", True), ("custom", "other", False), ("4.6.1", "4.6.*", False),
+])
+def test_versions_compare_as_pip_compares_them(installed, pinned, accepted):
+    from deployproof.environments import _satisfies
+
+    assert _satisfies(installed, pinned) is accepted
+
+
+def test_dependency_findings_name_the_release_and_both_versions(project):
+    p = project()
+    p.write("requirements.lock", "Django==4.1\nabsent==1.0\n")
+    commit(p.path, "candidate")
+    for side in p.sides("candidate"):
+        side["lock"] = "requirements.lock"
+    p.save()
+    finding = next(f for f in p.run("plan")["findings"] if f["code"] == "DEPENDENCY_MISMATCH")
+    assert finding["references"][:2] == ["candidate release", "absent is not installed"]
+    assert finding["references"][2].startswith("django 5.2") and finding["references"][2].endswith(", lock file: 4.1")
+
+
 def test_lock_file_must_be_in_the_commit(project):
     p = project()
     for side in p.sides("candidate"):

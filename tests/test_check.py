@@ -103,7 +103,8 @@ class Migration(migrations.Migration):
     assert codes(value) == ["CELL_NOT_EXECUTED", "MIGRATION_FAILED"]
     assert (value["verdict"], value["coverage_complete"]) == ("FAIL", False)
     failure = next(f for f in value["findings"] if f["code"] == "MIGRATION_FAILED")
-    assert failure["references"] == ["migration shop.0011_strict"] and failure["reason"] == "VALUE_REJECTED"
+    assert failure["references"] == ["migration shop.0011_strict", "release file shop/migrations/0011_strict.py, line 7"]
+    assert failure["reason"] == "VALUE_REJECTED"
     assert outcomes(value) == {("A/A", "customer_read"): "passed"}  # the original state still serves the control
     assert b"marker" not in value["raw"] and b"x1b" not in value["raw"] and not leftovers(private_home)
 
@@ -113,6 +114,63 @@ def test_broken_base_fixture_withholds_attribution(project):
     p.probe_file("shop_common.py", (p.config / "probes/shop_common.py").read_text().replace("full_name=f", "nickname=f"))
     value = p.run("check")
     assert codes(value) == ["CELL_NOT_EXECUTED", "FIXTURE_FAILED"] and value["exit"] == 3
+
+
+def test_mail_never_leaves_with_either_kind_of_settings(project):
+    p = project()
+    settings = (p.path / "site_config/settings.py").read_text()
+    p.write("site_config/settings.py", settings + """
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": {"host": "smtp.invalid"}}, "bulk": {}}
+""")
+    commit(p.path)
+    p.probe_file("extra.py", """
+MAILBOX = "django.core.mail.backends.locmem.EmailBackend"
+
+
+def old(probe):
+    import deployproof_settings
+    probe.equal(deployproof_settings.EMAIL_BACKEND, MAILBOX)
+    probe.check(not hasattr(deployproof_settings, "MAILERS"))
+
+
+def new(probe):
+    import deployproof_settings
+    probe.equal(deployproof_settings.MAILERS, {"default": {"BACKEND": MAILBOX}, "bulk": {"BACKEND": MAILBOX}})
+    probe.check(not hasattr(deployproof_settings, "EMAIL_BACKEND"))
+""")
+    p.add_probe("mail", "old")
+    p.registry["probes"]["mail"]["candidate"]["probe"] = "extra:new"
+    p.only("mail")
+    assert p.run("check")["verdict"] == "PASS"
+
+
+def test_failures_name_the_line_but_never_its_text(project):
+    p = project()
+    p.write("shop/worker.py", "def advance_invoices():\n    raise RuntimeError('secret-row-marker')\n")
+    commit(p.path)
+    p.probe_file("extra.py", """
+def forged(probe):
+    code = compile("def f(): raise RuntimeError", "/source/secret-path-marker", "exec")
+    scope = {}
+    exec(code, scope)
+    scope["f"]()
+
+
+def wrong(probe):
+    value = "secret-row-marker"
+    probe.equal(value, "other")
+""")
+    p.add_probe("forged", "forged")
+    p.add_probe("wrong", "wrong")
+    p.only("invoice_worker", "forged", "wrong")
+    value = p.run("check")
+    where = {(f["cell"], f["probe"]): f.get("references") for f in value["findings"] if f["code"].endswith("CONTROL_FAILED")}
+    line = 1 + (p.config / "probes/shop_common.py").read_text().splitlines().index(
+        "    probe.equal(advance_invoices(), Invoice.objects.count())")
+    assert where["B/B", "invoice_worker"] == [f"probe file shop_common.py, line {line}", "release file shop/worker.py, line 2"]
+    assert where["A/A", "forged"] == ["probe file extra.py, line 6"]
+    assert where["A/A", "wrong"] == ["probe file extra.py, line 11"]
+    assert b"marker" not in value["raw"]
 
 
 def test_fixture_without_rows_is_refused(project):

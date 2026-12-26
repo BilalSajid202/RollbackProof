@@ -82,7 +82,19 @@ class Execution:
             (root / "probes" / name).write_bytes(data)
         self.engine.start()
 
-    def _failed(self, report: dict, codes: dict[str, str], cell: str = "", probe: str = "", **extra) -> None:
+    def _places(self, report: dict, release: str) -> tuple[str, ...]:
+        """Name where a step stopped. Only files of the commit and staged probe files are accepted, never other text."""
+        known = {"probes": self.plan.staged.files, "source": self.plan.git.tree(self.plan.commits[release])}
+        words, found = {"probes": "probe file", "source": "release file"}, []
+        places = report.get("places")
+        for place in places if isinstance(places, list) else []:
+            if isinstance(place, list) and len(place) == 3 and place[0] in ("probes", "source") and isinstance(place[1], str) \
+                    and place[1] in known[place[0]] and type(place[2]) is int:
+                found.append(f"{words[place[0]]} {place[1]}, line {place[2]}")
+        return tuple(found[:2])
+
+    def _failed(self, report: dict, codes: dict[str, str], release: str, cell: str = "", probe: str = "",
+                references: tuple[str, ...] = ()) -> None:
         """Report a preparation step that did not pass."""
         status, phase, reason = report["status"], report["phase"], report["reason"]
         if status == "invalid":
@@ -93,7 +105,8 @@ class Execution:
             code = "MIGRATIONS_DISABLED" if reason == "MIGRATIONS_DISABLED" else "SETTINGS_UNSUPPORTED"
         else:
             code = codes.get(phase, codes["other"])
-        self.findings.append(Finding(code, cell=cell, probe=probe, phase=phase, reason=reason, **extra))
+        self.findings.append(Finding(code, cell=cell, probe=probe, phase=phase, reason=reason,
+                                     references=(*references, *self._places(report, release))))
 
     def _migrate(self, release: str, name: str, cell: str) -> State | None:
         base = release == "base"
@@ -101,7 +114,7 @@ class Execution:
         if report["status"] != "passed":
             migration = report.get("migration", "")
             self._failed(report, {"startup": "BASE_STARTUP_FAILED" if base else "CANDIDATE_STARTUP_FAILED",
-                                  "other": "BASE_MIGRATION_FAILED" if base else "MIGRATION_FAILED"}, cell=cell,
+                                  "other": "BASE_MIGRATION_FAILED" if base else "MIGRATION_FAILED"}, release, cell=cell,
                          references=(f"migration {migration}",) if isinstance(migration, str) and migration else ())
             return None
         self.models[release] = report["models"]
@@ -124,7 +137,7 @@ class Execution:
         if report["status"] == "no_rows" and release == "candidate":
             self.findings.append(Finding("ROLLBACK_NO_WRITES", cell=cell, probe=probe))
         else:
-            self._failed(report, {"other": "FIXTURE_FAILED"}, cell=cell, probe=probe)
+            self._failed(report, {"other": "FIXTURE_FAILED"}, release, cell=cell, probe=probe)
         return False
 
     def _build_base(self) -> bool:
@@ -195,15 +208,16 @@ class Execution:
                 if report is None or report["status"] == "passed":
                     continue
                 place = {"cell": cell.name, "probe": probe, "phase": report["phase"], "reason": report["reason"]}
+                where = self._places(report, cell.release)
                 if report["status"] in _DIRECT:
-                    self.findings.append(Finding(_DIRECT[report["status"]], **place))
+                    self.findings.append(Finding(_DIRECT[report["status"]], references=where, **place))
                     continue
                 healthy = self._passed("A/A", probe) and (cell.name == "B/B" or self._passed("B/B", probe))
                 if cell.name == "A/A" or healthy:
-                    self.findings.append(Finding(cell.failure, references=gaps, **place))
+                    self.findings.append(Finding(cell.failure, references=(*gaps, *where), **place))
                     failed = True
                 else:
-                    self.findings.append(Finding("ATTRIBUTION_WITHHELD", **place))
+                    self.findings.append(Finding("ATTRIBUTION_WITHHELD", references=where, **place))
             covered = cell.name == ROLLBACK and any(c.name == "A/B" for c in self.plan.cells)  # the same gaps, already reported
             if gaps and not failed and not covered and not missing:
                 self.findings.append(Finding("SCHEMA_GAP", cell=cell.name, references=gaps))

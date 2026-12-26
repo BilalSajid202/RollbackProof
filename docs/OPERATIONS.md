@@ -72,6 +72,8 @@ probe but does not count, so a probe without a counted assertion is incomplete. 
 
 - Assert on rows your fixture created. The rollback cell adds rows, so do not assert exact totals.
 - Let the candidate fixture write **every new value** the candidate can store, such as a new status. The rollback result only covers those.
+- If a control cell fails, start with the lines the finding names. Often a setting is missing, such as `EMAIL_HOST`: add a synthetic value
+  to `environment`.
 - Call worker tasks as functions. Celery and Django tasks run in the same process.
 
 DeployProof imports your settings and replaces `DATABASES`, caches, email, logging, `MEDIA_ROOT` and task backends. The rest is unchanged.

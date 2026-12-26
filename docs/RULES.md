@@ -12,13 +12,13 @@ INCOMPLETE, REVIEW, PASS. The coverage flag is reported separately.
 | `MIGRATION_FAILED` | The candidate migrations failed on a database that holds data. | Run the named migration on a copy that holds representative rows. |
 | `NEW_CODE_OLD_SCHEMA` | The candidate fails on the schema of the previous release. | Migrate first, or make the candidate tolerate the previous schema. |
 | `OLD_CODE_NEW_SCHEMA` | The previous release fails on the upgraded schema. | Check whether both releases can read and write during a staged transition. Keep the old data. |
-| `ROLLBACK_AFTER_WRITE` | The previous release fails on rows written by the candidate. | Make the previous release accept the new values before the candidate writes them. |
+| `ROLLBACK_AFTER_WRITE` | The previous release fails after the candidate has written rows. | If the probe also fails in cell A/B, repair that first. Otherwise make the previous release accept the new values. |
 
 ## Incomplete coverage (INCOMPLETE)
 
 | Code | Meaning | What to check |
 | --- | --- | --- |
-| `ATTRIBUTION_WITHHELD` | A mixed cell failed, but its control cells are not healthy. | Repair the control cells, then repeat the check. |
+| `ATTRIBUTION_WITHHELD` | A cell failed, but its control cells are not healthy, so the cause is unclear. | Repair the control cells, then repeat the check. |
 | `BASE_CONTROL_FAILED` | The previous release fails on its own schema. | Repair the previous release, its probe or its fixture first. |
 | `BASE_MIGRATION_FAILED` | The previous release cannot build its own schema from zero. | Repair the migration history of the previous release. |
 | `BASE_STARTUP_FAILED` | The previous release does not start in its own environment. | Repair the environment or settings of the previous release. |

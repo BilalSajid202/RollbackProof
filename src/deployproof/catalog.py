@@ -69,9 +69,10 @@ CATALOG: dict[str, Entry] = {
                                  "Check whether both releases can read and write during a staged transition. Keep the old data."),
     "NEW_CODE_OLD_SCHEMA": Entry("block", "The candidate fails on the schema of the previous release.",
                                  "Migrate first, or make the candidate tolerate the previous schema."),
-    "ROLLBACK_AFTER_WRITE": Entry("block", "The previous release fails on rows written by the candidate.",
-                                  "Make the previous release accept the new values before the candidate writes them."),
-    "ATTRIBUTION_WITHHELD": Entry("incomplete", "A mixed cell failed, but its control cells are not healthy.",
+    "ROLLBACK_AFTER_WRITE": Entry("block", "The previous release fails after the candidate has written rows.",
+                                  "If the probe also fails in cell A/B, repair that first. "
+                                  "Otherwise make the previous release accept the new values."),
+    "ATTRIBUTION_WITHHELD": Entry("incomplete", "A cell failed, but its control cells are not healthy, so the cause is unclear.",
                                   "Repair the control cells, then repeat the check."),
     "PROBE_SKIPPED": Entry("incomplete", "A required probe skipped itself.", "Make the probe run unconditionally."),
     "PROBE_NO_ASSERTIONS": Entry("incomplete", "A required probe reported no assertion.", "Assert an observable result in the probe."),
