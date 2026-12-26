@@ -16,7 +16,7 @@ The host is Linux x86-64 with these programs already installed:
 | One Python environment for each release | Contains Django and the locked dependencies of that release |
 
 Some distributions, among them Ubuntu 24.04, block unprivileged user namespaces with AppArmor. `plan` then reports
-`ISOLATION_UNVERIFIED`. Allow them for bubblewrap with the supplied [profile](apparmor-bwrap). This lets every local user run bubblewrap
+`ISOLATION_UNVERIFIED`. Allow them for bubblewrap with the supplied [profile](apparmor-bwrap), which section 2 shows how to get. This lets every local user run bubblewrap
 with user namespaces, so ask the administrator of a shared host first. RollbackProof has no switch that skips isolation.
 
 ```sh
@@ -24,9 +24,30 @@ sudo cp docs/apparmor-bwrap /etc/apparmor.d/bwrap
 sudo apparmor_parser -r /etc/apparmor.d/bwrap
 ```
 
-## 2. Install from the bundle
+## 2. Install
 
-Compare `release/SHA256SUMS` with a trusted copy, then install into a new virtual environment from the bundle directory:
+Use a new virtual environment, not one of the application environments.
+
+**From PyPI.** `--pre` accepts a release candidate:
+
+```sh
+python3 -m venv ~/rollbackproof
+~/rollbackproof/bin/pip install --pre rollbackproof
+~/rollbackproof/bin/rollbackproof --version
+```
+
+The later sections write only `rollbackproof`. Activate the environment first with `. ~/rollbackproof/bin/activate`, or use the full path.
+
+The package contains only the program. Get the examples, the AppArmor profile and the skills from the repository. Run the
+commands of this guide that name `docs/`, `examples/` or `skills/` in that directory. The repository calls the last one `integrations/`.
+
+```sh
+git clone --depth 1 https://github.com/BilalSajid202/RollbackProof.git
+cd RollbackProof
+```
+
+**From the offline bundle.** Download it from the [releases](https://github.com/BilalSajid202/RollbackProof/releases), move it to the machine
+and unpack it. Compare `release/SHA256SUMS` with a trusted copy, then install into a new virtual environment from the bundle directory:
 
 ```sh
 sha256sum --check --quiet release/SHA256SUMS
@@ -43,7 +64,13 @@ An administrator can fix the trusted directory for all users of an environment. 
 ## 3. Trusted configuration
 
 The default directory is `~/.config/rollbackproof` (or `$XDG_CONFIG_HOME/rollbackproof`). It must lie outside the examined repository.
-Files must belong to you or root, must not be writable by everyone and must not be links. Start from `examples/`.
+Files must belong to you or root, must not be writable by everyone and must not be links. Start from the examples and change every path and name in them:
+
+```sh
+mkdir -p ~/.config/rollbackproof
+cp -r examples/profiles examples/probes examples/registry.json ~/.config/rollbackproof/
+chmod -R go-w ~/.config/rollbackproof
+```
 
 ```text
 profiles/rollout.json    what to check

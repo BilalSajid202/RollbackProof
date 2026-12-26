@@ -161,7 +161,8 @@ def test_readme_links_work_outside_the_repository():
     """The package index shows the README, where relative links lead nowhere."""
     links = re.findall(r"\]\(([^)]+)\)", (ROOT / "README.md").read_text("utf-8"))
     base = "https://github.com/BilalSajid202/RollbackProof/blob/main/"
-    assert links and all(link.startswith(base) and (ROOT / link.removeprefix(base)).is_file() for link in links)
+    releases = "https://github.com/BilalSajid202/RollbackProof/releases"
+    assert links and all(link == releases or link.startswith(base) and (ROOT / link.removeprefix(base)).is_file() for link in links)
 
 
 def test_no_runtime_dependency():

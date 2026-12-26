@@ -28,14 +28,30 @@ OLD_CODE_NEW_SCHEMA (block): cell A/B, probe customer_read, phase probe, reason 
 It works offline, has no Python dependencies, never touches your checkout or an existing database, and refuses to start application code
 unless the isolation is verified. Only exit 0 means the requested operation passed.
 
-## Use it
-
-This is a release candidate. Version 1.0 waits for an independent review, see the open items in the acceptance record.
+## Install
 
 You need Linux x86-64 with CPython 3.11 to 3.14, Git, bubblewrap, one Python environment for each release, and PostgreSQL 13 or later if
 you check with PostgreSQL. The [operator guide](https://github.com/BilalSajid202/RollbackProof/blob/main/docs/OPERATIONS.md) covers installation, configuration, probes and recovery.
 
+On Ubuntu 24.04, Debian 12 or later:
+
 ```sh
+sudo apt install python3-venv git bubblewrap postgresql
+python3 -m venv ~/rollbackproof
+~/rollbackproof/bin/pip install --pre rollbackproof
+~/rollbackproof/bin/rollbackproof --version
+```
+
+`--pre` accepts a release candidate, which this is. Version 1.0 waits for an independent review, see the open items in the acceptance record.
+For a machine without internet access, use the offline bundle of a [release](https://github.com/BilalSajid202/RollbackProof/releases).
+Ubuntu 24.04 blocks the sandbox until you add the profile from the first section of the operator guide.
+
+## Use it
+
+Describe your project as in the operator guide, then run these commands inside its repository:
+
+```sh
+. ~/rollbackproof/bin/activate
 rollbackproof plan --profile rollout     # matrix and prerequisites; runs no project code
 rollbackproof check --profile rollout    # the real run
 rollbackproof clean --run RUN_ID         # only after a crash
