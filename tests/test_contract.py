@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from deployproof import cli
+from deployproof import __version__, cli
 from deployproof.catalog import CATALOG
 from deployproof.config import load_profile, load_registry, stage_probes
 from deployproof.contract import check_summary
@@ -37,7 +37,7 @@ def code_of(function, *args):
 # Commands ---------------------------------------------------------------
 
 def test_version_and_help_need_no_project(tmp_path):
-    assert command("--version", cwd=tmp_path).stdout == b"deployproof 1.0.0\n"
+    assert command("--version", cwd=tmp_path).stdout == f"deployproof {__version__}\n".encode()
     done = command("--help", cwd=tmp_path)
     assert done.returncode == 0 and b"INCOMPLETE" in done.stdout and b"\x1b" not in done.stdout
 
@@ -101,9 +101,9 @@ def test_early_stops_name_the_request_but_not_raw_input():
     def scope(*args):
         return json.loads(command(*args, "--format", "json").stdout)["scope"]
 
-    assert scope("plan", "--profile", "absent") == {"product_version": "1.0.0", "profile": "absent"}
-    assert scope("check", "--profile", "../raw-input") == {"product_version": "1.0.0"}
-    assert scope("clean", "--run", "0" * 32) == {"product_version": "1.0.0", "run_id": "0" * 32}
+    assert scope("plan", "--profile", "absent") == {"product_version": __version__, "profile": "absent"}
+    assert scope("check", "--profile", "../raw-input") == {"product_version": __version__}
+    assert scope("clean", "--run", "0" * 32) == {"product_version": __version__, "run_id": "0" * 32}
 
 
 def test_missing_profile(config):

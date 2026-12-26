@@ -16,7 +16,13 @@ The host is Linux x86-64 with these programs already installed:
 | One Python environment for each release | Contains Django and the locked dependencies of that release |
 
 Some distributions, among them Ubuntu 24.04, block unprivileged user namespaces with AppArmor. `plan` then reports
-`ISOLATION_UNVERIFIED`. Allow them for bubblewrap with a local AppArmor profile. DeployProof has no switch that skips isolation.
+`ISOLATION_UNVERIFIED`. Allow them for bubblewrap with the supplied [profile](apparmor-bwrap). This lets every local user run bubblewrap
+with user namespaces, so ask the administrator of a shared host first. DeployProof has no switch that skips isolation.
+
+```sh
+sudo cp docs/apparmor-bwrap /etc/apparmor.d/bwrap
+sudo apparmor_parser -r /etc/apparmor.d/bwrap
+```
 
 ## 2. Install from the bundle
 
@@ -24,9 +30,9 @@ Compare `release/SHA256SUMS` with a trusted copy, then install into a new virtua
 
 ```sh
 sha256sum --check --quiet release/SHA256SUMS
-python3 -m venv /opt/deployproof-1.0.0
-/opt/deployproof-1.0.0/bin/python -m pip --isolated install --no-index --find-links ./wheelhouse --require-hashes -r ./release/requirements.lock
-/opt/deployproof-1.0.0/bin/deployproof --version
+python3 -m venv /opt/deployproof-1.0.0rc1
+/opt/deployproof-1.0.0rc1/bin/python -m pip --isolated install --no-index --find-links ./wheelhouse --require-hashes -r ./release/requirements.lock
+/opt/deployproof-1.0.0rc1/bin/deployproof --version
 ```
 
 For an upgrade, create another environment and keep the old one until the new one is accepted. Finish or clean interrupted runs first.

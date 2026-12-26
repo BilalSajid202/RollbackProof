@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from support import Project, codes
 
+from deployproof import __version__
 from deployproof.config import load_profile, load_registry, stage_probes
 from deployproof.contract import check_summary
 from deployproof.model import Finding, Result
@@ -129,7 +130,7 @@ def test_bundle_is_complete_and_installs_offline(bundle, tmp_path, config, monke
     done = install(bundle, target)
     assert done.returncode == 0, done.stderr
     executable = target / "bin/deployproof"
-    assert subprocess.run([executable, "--version"], capture_output=True, cwd=tmp_path).stdout == b"deployproof 1.0.0\n"
+    assert subprocess.run([executable, "--version"], capture_output=True, cwd=tmp_path).stdout == f"deployproof {__version__}\n".encode()
     # The installed command works without the source tree or any agent.
     p = Project(tmp_path, config, "rename")
     p.only("customer_read")
@@ -154,6 +155,13 @@ def test_tampered_wheel_is_refused(bundle, tmp_path):
     wheel.write_bytes(wheel.read_bytes() + b"x")
     done = install(tmp_path / "copy", tmp_path / "environment")
     assert done.returncode != 0 and not (tmp_path / "environment/bin/deployproof").exists()
+
+
+def test_readme_links_work_outside_the_repository():
+    """The package index shows the README, where relative links lead nowhere."""
+    links = re.findall(r"\]\(([^)]+)\)", (ROOT / "README.md").read_text("utf-8"))
+    base = "https://github.com/BilalSajid202/DeployProof/blob/main/"
+    assert links and all(link.startswith(base) and (ROOT / link.removeprefix(base)).is_file() for link in links)
 
 
 def test_no_runtime_dependency():

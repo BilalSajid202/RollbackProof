@@ -4,6 +4,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import time
 
 import pytest
@@ -32,13 +33,13 @@ def runner(project, tmp_path, *, drop=(), add=()):
     """A runner that quietly weakens the boundary."""
     place = tmp_path / "bin" / "bwrap"
     place.parent.mkdir()
-    place.write_text(f"""#!/usr/bin/python3
+    place.write_text(f"""#!{sys.executable}
 import os, sys
 args = sys.argv[1:]
 end = args.index("--")
 head = [a for a in args[:end] if a not in {list(drop)!r}]
 os.execv("/usr/bin/bwrap", ["bwrap", *head, *{list(add)!r}, *args[end:]])
-""".replace("#!/usr/bin/python3", "#!/usr/local/bin/python3"))
+""")
     place.chmod(0o755)
     project.registry["runner"] = str(place)
     project.save()

@@ -30,8 +30,10 @@ unless the isolation is verified. Only exit 0 means the requested operation pass
 
 ## Use it
 
+This is a release candidate. Version 1.0 waits for an independent review, see the open items in the acceptance record.
+
 You need Linux x86-64 with CPython 3.11 to 3.14, Git, bubblewrap, one Python environment for each release, and PostgreSQL 13 or later if
-you check with PostgreSQL. The [operator guide](docs/OPERATIONS.md) covers installation, configuration, probes and recovery.
+you check with PostgreSQL. The [operator guide](https://github.com/BilalSajid202/DeployProof/blob/main/docs/OPERATIONS.md) covers installation, configuration, probes and recovery.
 
 ```sh
 deployproof plan --profile rollout     # matrix and prerequisites; runs no project code
@@ -39,7 +41,7 @@ deployproof check --profile rollout    # the real run
 deployproof clean --run RUN_ID         # only after a crash
 ```
 
-More: [rule catalog](docs/RULES.md), [acceptance record](docs/ACCEPTANCE.md), [benchmark](docs/BENCHMARK.md), [pilot on a real project](docs/PILOT.md), [specification](DeployProof-SRS.md), [implementation plan](docs/PLAN.md).
+More: [rule catalog](https://github.com/BilalSajid202/DeployProof/blob/main/docs/RULES.md), [acceptance record](https://github.com/BilalSajid202/DeployProof/blob/main/docs/ACCEPTANCE.md), [benchmark](https://github.com/BilalSajid202/DeployProof/blob/main/docs/BENCHMARK.md), [pilot on a real project](https://github.com/BilalSajid202/DeployProof/blob/main/docs/PILOT.md), [specification](https://github.com/BilalSajid202/DeployProof/blob/main/DeployProof-SRS.md), [implementation plan](https://github.com/BilalSajid202/DeployProof/blob/main/docs/PLAN.md).
 
 ## Develop
 
@@ -51,6 +53,8 @@ sh tools/test.sh 3.12
 python tools/build_bundle.py    # offline bundle in dist/
 ```
 
+On a disposable Ubuntu or Debian machine, `sh tools/test_native.sh` installs what the tests need and runs them without a container.
+
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/BilalSajid202/DeployProof/blob/main/LICENSE)

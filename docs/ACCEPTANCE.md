@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Candidate | DeployProof 1.0.0, product code of commit `e074eec` |
+| Candidate | DeployProof 1.0.0rc1, product code of commit `e074eec` |
 | Date | 2026-12-26 |
 | Recorded by | The implementer (Claude Code). **No independent reviewer has signed this record.** |
 | Environment | Debian 12 containers without a network, x86-64, bubblewrap 0.12.0, PostgreSQL 15, Django 4.2 (previous release) and 5.2 (candidate) |

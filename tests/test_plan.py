@@ -3,9 +3,11 @@
 import json
 import os
 import shutil
+import sys
+from pathlib import Path
 
 import pytest
-from support import codes, commit, git
+from support import POSTGRES, codes, commit, git
 
 BASE = {"CELL_OLD_CODE_OLD_SCHEMA", "CELL_NEW_CODE_NEW_SCHEMA"}
 
@@ -151,13 +153,13 @@ def test_missing_prerequisites_are_collected(project):
 
 def test_postgres_version_is_recorded(project):
     value = project(engine="postgres").run("plan")
-    assert value["verdict"] == "PASS" and value["scope"]["engine"]["version"].startswith("15.")
+    assert value["verdict"] == "PASS" and value["scope"]["engine"]["version"].startswith(Path(POSTGRES).parent.name + ".")
 
 
 def test_environment_without_django(project):
     p = project()
     for side in p.sides("candidate"):
-        side["interpreter"] = "/usr/local/bin/python3"
+        side["interpreter"] = sys.executable
     p.save()
     assert codes(p.run("plan")) == ["DEPENDENCY_MISSING"]
 

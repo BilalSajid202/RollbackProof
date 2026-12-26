@@ -1,0 +1,10 @@
+# Lets bubblewrap create user namespaces on Ubuntu 23.10 and later. Other programs stay restricted.
+#   sudo cp apparmor-bwrap /etc/apparmor.d/bwrap && sudo apparmor_parser -r /etc/apparmor.d/bwrap
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+
+  include if exists <local/bwrap>
+}

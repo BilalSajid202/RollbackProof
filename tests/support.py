@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 REFERENCE = HERE / "reference"
 SOURCE = str(HERE.parent / "src")
 PYTHON = {"base": "/opt/envs/base/bin/python", "candidate": "/opt/envs/candidate/bin/python"}
+POSTGRES = str(max(Path("/usr/lib/postgresql").glob("*/bin"), key=lambda p: int(p.parent.name), default=Path("/absent/bin")))
 PROBES = {"customer_read": "read", "customer_insert": "insert", "invoice_worker": "work"}
 
 
@@ -45,7 +46,7 @@ class Project:
         environment = {"SHOP_SECRET": "registry-secret-marker", "SHOP_ENGINE": "sqlite3" if engine == "sqlite" else "postgresql"}
         entry = {release: {"interpreter": PYTHON[release], "settings": "site_config.settings", "arguments": [], "environment": environment}
                  for release in PYTHON}
-        self.registry = {"schema_version": 1, "postgres": "/usr/lib/postgresql/15/bin", "probes": {}}
+        self.registry = {"schema_version": 1, "postgres": POSTGRES, "probes": {}}
         for name, function in PROBES.items():
             base, candidate = copy.deepcopy(entry["base"]), copy.deepcopy(entry["candidate"])
             base.update(fixture="shop_common:load", probe=f"shop_common:{function}")
