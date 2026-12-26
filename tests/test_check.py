@@ -7,7 +7,7 @@ import time
 import pytest
 from support import codes, commit, leftovers
 
-from deployproof.contract import check_summary
+from rollbackproof.contract import check_summary
 
 ENGINES = pytest.mark.parametrize("engine", ["sqlite", "postgres"])
 
@@ -128,15 +128,15 @@ MAILBOX = "django.core.mail.backends.locmem.EmailBackend"
 
 
 def old(probe):
-    import deployproof_settings
-    probe.equal(deployproof_settings.EMAIL_BACKEND, MAILBOX)
-    probe.check(not hasattr(deployproof_settings, "MAILERS"))
+    import rollbackproof_settings
+    probe.equal(rollbackproof_settings.EMAIL_BACKEND, MAILBOX)
+    probe.check(not hasattr(rollbackproof_settings, "MAILERS"))
 
 
 def new(probe):
-    import deployproof_settings
-    probe.equal(deployproof_settings.MAILERS, {"default": {"BACKEND": MAILBOX}, "bulk": {"BACKEND": MAILBOX}})
-    probe.check(not hasattr(deployproof_settings, "EMAIL_BACKEND"))
+    import rollbackproof_settings
+    probe.equal(rollbackproof_settings.MAILERS, {"default": {"BACKEND": MAILBOX}, "bulk": {"BACKEND": MAILBOX}})
+    probe.check(not hasattr(rollbackproof_settings, "EMAIL_BACKEND"))
 """)
     p.add_probe("mail", "old")
     p.registry["probes"]["mail"]["candidate"]["probe"] = "extra:new"
@@ -508,6 +508,6 @@ def test_restricted_summary_and_text_agree_with_the_full_result(project):
     assert check_summary(brief.stdout, brief.returncode, "check") == "FAIL" and brief.stderr == b""
     assert json.loads(brief.stdout)["codes"] == ["OLD_CODE_NEW_SCHEMA"]
     text = subprocess.run(p.argv("check"), cwd=p.path, env=p.environment(), capture_output=True)
-    assert text.returncode == brief.returncode == 1 and text.stdout.startswith(b"DeployProof check: FAIL\nCoverage complete: yes\n")
+    assert text.returncode == brief.returncode == 1 and text.stdout.startswith(b"RollbackProof check: FAIL\nCoverage complete: yes\n")
     for marker in (b"secret-marker", b"password-marker", b"example.invalid", b"\x1b", str(p.path).encode()):
         assert marker not in text.stdout + brief.stdout

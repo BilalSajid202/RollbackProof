@@ -18,7 +18,7 @@ PROBES = ["ping", "dashboard", "history", "signup", "create_check", "alerts"]
 
 def main(base, candidate, engine, strategy="schema_first"):
     work = Path(tempfile.mkdtemp(prefix="pilot-"))
-    config = work / "config/deployproof"
+    config = work / "config/rollbackproof"
     shutil.copytree(HERE / "probes", config / "probes", ignore=shutil.ignore_patterns("__pycache__"))
     (config / "profiles").mkdir()
     shutil.copytree("/pilot/healthchecks.git", work / "repo/.git")
@@ -38,7 +38,7 @@ def main(base, candidate, engine, strategy="schema_first"):
     for operation in ("plan", "check"):
         started = time.monotonic()
         print(f"--- {operation} {base} -> {candidate} {engine} {strategy}", flush=True)
-        command = [sys.executable, "-m", "deployproof", operation, "--profile", "rollout"]
+        command = [sys.executable, "-m", "rollbackproof", operation, "--profile", "rollout"]
         code = subprocess.run(command, cwd=work / "repo", env=env).returncode
         print(f"--- exit {code} after {time.monotonic() - started:.1f} s", flush=True)
         if code:

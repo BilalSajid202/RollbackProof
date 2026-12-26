@@ -28,7 +28,7 @@ def trace(folder: Path, argv: list[str], **options) -> tuple[int, int, int]:
 
 def examine(engine: str) -> tuple[str, int, int, int]:
     folder = Path(tempfile.mkdtemp())
-    config = folder / "home/.config/deployproof"
+    config = folder / "home/.config/rollbackproof"
     for name in ("profiles", "probes"):
         (config / name).mkdir(parents=True)
     project = Project(folder, config, engine=engine)

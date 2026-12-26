@@ -14,16 +14,16 @@ from pathlib import Path
 import pytest
 from support import Project, codes
 
-from deployproof import __version__
-from deployproof.config import load_profile, load_registry, stage_probes
-from deployproof.contract import check_summary
-from deployproof.model import Finding, Result
-from deployproof.report import EXIT, render
+from rollbackproof import __version__
+from rollbackproof.config import load_profile, load_registry, stage_probes
+from rollbackproof.contract import check_summary
+from rollbackproof.model import Finding, Result
+from rollbackproof.report import EXIT, render
 
 ROOT = Path(__file__).resolve().parents[1]
 CLAUDE = ROOT / "integrations/claude-code/.claude/skills/check-rollout/SKILL.md"
 CODEX = ROOT / "integrations/codex/.agents/skills/check-rollout/SKILL.md"
-COMMAND = "deployproof plan --profile rollout --format json --summary-only"
+COMMAND = "rollbackproof plan --profile rollout --format json --summary-only"
 
 
 def skill(path):
@@ -34,7 +34,7 @@ def skill(path):
 
 
 def test_skills_match_the_specification():
-    section = (ROOT / "DeployProof-SRS.md").read_text("utf-8").split("## 7. ")[1]
+    section = (ROOT / "RollbackProof-SRS.md").read_text("utf-8").split("## 7. ")[1]
     expected = [body for _, body in re.findall(r"```(markdown|yaml)\n(.*?)```", section, re.DOTALL)]
     assert [CLAUDE.read_text("utf-8"), CODEX.read_text("utf-8"), (CODEX.parent / "agents/openai.yaml").read_text("utf-8")] == expected
 
@@ -62,7 +62,7 @@ def decide(path, folder):
 
 def stub(folder, data, code):
     (folder / "answer").write_bytes(data)
-    place = folder / "deployproof"
+    place = folder / "rollbackproof"
     place.write_text(f'#!/bin/sh\necho "$@" >> calls\ncat answer\nexit {code}\n')
     place.chmod(0o755)
 
@@ -129,8 +129,8 @@ def test_bundle_is_complete_and_installs_offline(bundle, tmp_path, config, monke
     target = tmp_path / "environment"
     done = install(bundle, target)
     assert done.returncode == 0, done.stderr
-    executable = target / "bin/deployproof"
-    assert subprocess.run([executable, "--version"], capture_output=True, cwd=tmp_path).stdout == f"deployproof {__version__}\n".encode()
+    executable = target / "bin/rollbackproof"
+    assert subprocess.run([executable, "--version"], capture_output=True, cwd=tmp_path).stdout == f"rollbackproof {__version__}\n".encode()
     # The installed command works without the source tree or any agent.
     p = Project(tmp_path, config, "rename")
     p.only("customer_read")
@@ -139,7 +139,7 @@ def test_bundle_is_complete_and_installs_offline(bundle, tmp_path, config, monke
     assert p.run("plan")["exit"] == 0
     assert codes(p.run("check")) == ["OLD_CODE_NEW_SCHEMA"]
     # An administrator can fix the trusted directory at installation.
-    site = target / "etc/deployproof/site.json"
+    site = target / "etc/rollbackproof/site.json"
     site.parent.mkdir(parents=True)
     site.write_text(json.dumps({"config_directory": str(tmp_path / "elsewhere")}))
     assert codes(p.run("plan")) == ["PROFILE_MISSING"]
@@ -154,7 +154,7 @@ def test_tampered_wheel_is_refused(bundle, tmp_path):
     wheel = next((tmp_path / "copy/wheelhouse").glob("*.whl"))
     wheel.write_bytes(wheel.read_bytes() + b"x")
     done = install(tmp_path / "copy", tmp_path / "environment")
-    assert done.returncode != 0 and not (tmp_path / "environment/bin/deployproof").exists()
+    assert done.returncode != 0 and not (tmp_path / "environment/bin/rollbackproof").exists()
 
 
 def test_readme_links_work_outside_the_repository():

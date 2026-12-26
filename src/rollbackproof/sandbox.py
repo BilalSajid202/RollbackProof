@@ -22,8 +22,8 @@ from .strictjson import JsonProblem, loads
 
 NAMESPACES = ("net", "pid", "mnt", "ipc", "uts", "user")
 _ETC = {
-    "/etc/passwd": b"deployproof:x:1000:1000::/tmp:/bin/false\n",
-    "/etc/group": b"deployproof:x:1000:\n",
+    "/etc/passwd": b"rollbackproof:x:1000:1000::/tmp:/bin/false\n",
+    "/etc/group": b"rollbackproof:x:1000:\n",
     "/etc/hosts": b"127.0.0.1 localhost\n::1 localhost\n",
     "/etc/nsswitch.conf": b"passwd: files\ngroup: files\nhosts: files\n",
 }
@@ -44,11 +44,11 @@ class Sandbox:
             raise Stop("ISOLATION_UNVERIFIED", "the runner is not a trusted executable")
         self.cancel = threading.Event()  # set once to end every running child
         self.host = {name: os.readlink(f"/proc/self/ns/{name}") for name in NAMESPACES}
-        self.harness = resources.files("deployproof").joinpath("harness.py").read_bytes()
+        self.harness = resources.files("rollbackproof").joinpath("harness.py").read_bytes()
 
     def _arguments(self, roots: tuple[str, ...], binds: list[Bind], data: dict[str, bytes]) -> tuple[list[str], list[int]]:
         argv = [self.runner, "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup-try",
-                "--uid", "1000", "--gid", "1000", "--hostname", "deployproof", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+                "--uid", "1000", "--gid", "1000", "--hostname", "rollbackproof", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
                 "--clearenv", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/tmp", "--setenv", "LANG", "C.UTF-8",
                 "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--ro-bind", "/usr", "/usr"]
         for name in ("/bin", "/sbin", "/lib", "/lib32", "/lib64", "/libx32"):
@@ -66,7 +66,7 @@ class Sandbox:
         descriptors = []
         try:
             for target, content in {**_ETC, **data}.items():
-                descriptor = os.memfd_create("deployproof")
+                descriptor = os.memfd_create("rollbackproof")
                 descriptors.append(descriptor)
                 os.write(descriptor, content)
                 os.lseek(descriptor, 0, os.SEEK_SET)
@@ -102,8 +102,8 @@ class Sandbox:
         visible = [*roots, *(target for _, _, target in binds or [])]
         payload = json.dumps({**config, "run": nonce, "task": task, "host": self.host, "hidden": list(self.hidden),
                               "visible": visible}).encode()
-        done = self.run([interpreter, "-I", "-S", "-B", "/deployproof/harness.py"], roots=roots, binds=binds, stdin=payload,
-                        timeout=timeout, data={"/deployproof/harness.py": self.harness})
+        done = self.run([interpreter, "-I", "-S", "-B", "/rollbackproof/harness.py"], roots=roots, binds=binds, stdin=payload,
+                        timeout=timeout, data={"/rollbackproof/harness.py": self.harness})
         if done.timed_out:
             return {"status": "timeout", "phase": "", "reason": "TIMEOUT"}
         return parse_report(done, nonce, task)

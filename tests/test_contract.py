@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from deployproof import __version__, cli
-from deployproof.catalog import CATALOG
-from deployproof.config import load_profile, load_registry, stage_probes
-from deployproof.contract import check_summary
-from deployproof.model import Finding, Result, Stop
-from deployproof.report import EXIT, SUMMARY_LIMIT, render
+from rollbackproof import __version__, cli
+from rollbackproof.catalog import CATALOG
+from rollbackproof.config import load_profile, load_registry, stage_probes
+from rollbackproof.contract import check_summary
+from rollbackproof.model import Finding, Result, Stop
+from rollbackproof.report import EXIT, SUMMARY_LIMIT, render
 
 SOURCE = str(Path(__file__).resolve().parents[1] / "src")
 PROFILE = {"base": "refs/tags/v1", "candidate": "HEAD", "engine": "sqlite", "strategy": "schema_first", "rollback": True,
@@ -25,7 +25,7 @@ REGISTRY = {"schema_version": 1, "probes": {"customer_read": {"base": SIDE, "can
 
 def command(*args, **options):
     env = {**os.environ, "PYTHONPATH": SOURCE}
-    return subprocess.run([sys.executable, "-m", "deployproof", *args], capture_output=True, env=env, **options)
+    return subprocess.run([sys.executable, "-m", "rollbackproof", *args], capture_output=True, env=env, **options)
 
 
 def code_of(function, *args):
@@ -37,7 +37,7 @@ def code_of(function, *args):
 # Commands ---------------------------------------------------------------
 
 def test_version_and_help_need_no_project(tmp_path):
-    assert command("--version", cwd=tmp_path).stdout == f"deployproof {__version__}\n".encode()
+    assert command("--version", cwd=tmp_path).stdout == f"rollbackproof {__version__}\n".encode()
     done = command("--help", cwd=tmp_path)
     assert done.returncode == 0 and b"INCOMPLETE" in done.stdout and b"\x1b" not in done.stdout
 
@@ -197,7 +197,7 @@ def test_text_and_json_agree_for_every_verdict(verdict):
     result = Result("check", [Finding(c) for c in SAMPLES[verdict]])
     outputs = [render(result, "text", False), render(result, "json", False), render(result, "json", True)]
     assert {code for _, code in outputs} == {EXIT[verdict]}
-    assert outputs[0][0].startswith(f"DeployProof check: {verdict}\n".encode())
+    assert outputs[0][0].startswith(f"RollbackProof check: {verdict}\n".encode())
     assert json.loads(outputs[1][0])["verdict"] == verdict
     assert check_summary(outputs[2][0], EXIT[verdict], "check") == verdict
 
@@ -205,7 +205,7 @@ def test_text_and_json_agree_for_every_verdict(verdict):
 def test_example_restricted_response():
     data, code = render(Result("check", [Finding("OLD_CODE_NEW_SCHEMA", probe="customer_read")]), "json", True)
     assert code == 1
-    assert json.loads(data) == {"schema_version": 1, "product": "deployproof", "operation": "check", "verdict": "FAIL",
+    assert json.loads(data) == {"schema_version": 1, "product": "rollbackproof", "operation": "check", "verdict": "FAIL",
                                 "coverage_complete": True, "codes": ["OLD_CODE_NEW_SCHEMA"], "finding_count": 1}
 
 
@@ -223,7 +223,7 @@ def test_all_codes_fit_the_summary():
 
 
 def test_every_catalog_code_can_be_reported():
-    folder = Path(SOURCE) / "deployproof"
+    folder = Path(SOURCE) / "rollbackproof"
     text = "".join(p.read_text("utf-8") for p in folder.glob("*.py") if p.name != "catalog.py")
     assert [c for c in CATALOG if f'"{c}"' not in text] == []
 
@@ -268,6 +268,6 @@ def test_unexpected_error_text_is_withheld(monkeypatch, capsysbinary):
 
 def test_closed_output_is_never_success(tmp_path):
     env = {**os.environ, "PYTHONPATH": SOURCE}
-    script = f"{sys.executable} -m deployproof plan --profile absent"
+    script = f"{sys.executable} -m rollbackproof plan --profile absent"
     assert subprocess.run(["sh", "-c", script + " >&-"], env=env, stderr=subprocess.DEVNULL).returncode == 4
     assert subprocess.run(["sh", "-c", script + " >/dev/full"], env=env, stderr=subprocess.DEVNULL).returncode == 4

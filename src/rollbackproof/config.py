@@ -27,7 +27,7 @@ _VARIABLE = re.compile(r"[A-Z_][A-Z0-9_]{0,63}")
 _LIMITS = {"probe_seconds": (1, 3600, 60), "run_seconds": (1, 86400, 900), "memory_mb": (128, 65536, 4096),
            "parallel_probes": (1, 32, 4)}
 # Variables that would steer the interpreter, the loader or a database client.
-_RESERVED = re.compile(r"(PYTHON|LD_|PG|DEPLOYPROOF|GIT_).*|PATH|HOME|DJANGO_SETTINGS_MODULE|TMPDIR|.*_PROXY")
+_RESERVED = re.compile(r"(PYTHON|LD_|PG|ROLLBACKPROOF|GIT_).*|PATH|HOME|DJANGO_SETTINGS_MODULE|TMPDIR|.*_PROXY")
 
 
 @dataclass(frozen=True)
@@ -80,9 +80,9 @@ def user_directory(variable: str, fallback: str) -> Path:
 
 def config_directory() -> Path:
     """Use the directory an administrator fixed at installation, else the user's own."""
-    site = Path(sys.prefix) / "etc" / "deployproof" / "site.json"
+    site = Path(sys.prefix) / "etc" / "rollbackproof" / "site.json"
     if not os.path.lexists(site):
-        return user_directory("XDG_CONFIG_HOME", ".config") / "deployproof"
+        return user_directory("XDG_CONFIG_HOME", ".config") / "rollbackproof"
     try:
         value = loads(read_trusted(site.parent, site.name, "PROFILE_INVALID", "PROFILE_INVALID", MAX_PROFILE))
     except JsonProblem:

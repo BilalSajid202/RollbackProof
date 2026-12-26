@@ -44,7 +44,7 @@ def coverage_of(findings: list[Finding]) -> bool:
 def _summary(result: Result) -> dict:
     return {
         "schema_version": SCHEMA_VERSION,
-        "product": "deployproof",
+        "product": "rollbackproof",
         "operation": result.operation,
         "verdict": verdict_of(result.findings),
         "coverage_complete": coverage_of(result.findings),
@@ -67,7 +67,7 @@ def _describe(finding: Finding) -> dict:
 
 
 def _text(value: dict) -> str:
-    lines = [f"DeployProof {value['operation']}: {value['verdict']}",
+    lines = [f"RollbackProof {value['operation']}: {value['verdict']}",
              f"Coverage complete: {'yes' if value['coverage_complete'] else 'no'}",
              f"Findings: {value['finding_count']}"]
     for item in value["findings"]:

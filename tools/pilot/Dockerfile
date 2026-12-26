@@ -1,6 +1,6 @@
 # Pilot on a real project: Healthchecks, https://github.com/healthchecks/healthchecks (BSD-3-Clause). Not part of the product.
-#   docker build -f tools/pilot/Dockerfile -t deployproof-pilot tools/pilot
-FROM deployproof-dev:3.12 AS source
+#   docker build -f tools/pilot/Dockerfile -t rollbackproof-pilot tools/pilot
+FROM rollbackproof-dev:3.12 AS source
 USER root
 # The oldest releases compile psycopg2 and pycurl.
 RUN apt-get update -q && apt-get install -qy --no-install-recommends gcc libc6-dev libpq-dev libcurl4-openssl-dev libssl-dev \

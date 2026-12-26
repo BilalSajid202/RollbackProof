@@ -94,8 +94,8 @@ def generate_settings(config):
     place = os.path.realpath(getattr(project, "__file__", None) or "/")
     if not place.startswith("/source/"):
         raise Failure("failed", "startup", "SETTINGS_NOT_FROM_RELEASE")
-    module = types.ModuleType("deployproof_settings")
-    module.__file__ = "/deployproof/settings.py"
+    module = types.ModuleType("rollbackproof_settings")
+    module.__file__ = "/rollbackproof/settings.py"
     for name in dir(project):
         if name.isupper():
             setattr(module, name, getattr(project, name))
@@ -135,7 +135,7 @@ def block_migrations():
 
     def refuse(*args, **kwargs):
         FLAGS["blocked"] = True
-        raise Blocked("the database is supplied by DeployProof")
+        raise Blocked("the database is supplied by RollbackProof")
 
     MigrationExecutor.migrate = refuse
     BaseDatabaseCreation.create_test_db = refuse
@@ -321,23 +321,23 @@ class Probe:
 
 def load_callable(name):
     module, _, function = name.partition(":")
-    if "deployproof_probes" not in sys.modules:
-        package = types.ModuleType("deployproof_probes")
+    if "rollbackproof_probes" not in sys.modules:
+        package = types.ModuleType("rollbackproof_probes")
         package.__path__ = ["/probes"]
-        sys.modules["deployproof_probes"] = package
-    return getattr(importlib.import_module("deployproof_probes." + module), function)
+        sys.modules["rollbackproof_probes"] = package
+    return getattr(importlib.import_module("rollbackproof_probes." + module), function)
 
 
 def start(config, blocked):
     """Boot the release as one of its own processes would."""
     try:
         generate_settings(config)
-        os.environ["DJANGO_SETTINGS_MODULE"] = "deployproof_settings"
+        os.environ["DJANGO_SETTINGS_MODULE"] = "rollbackproof_settings"
         if blocked:
             block_migrations()
         from django.db.backends.signals import connection_created
 
-        connection_created.connect(skip_durability, dispatch_uid="deployproof")
+        connection_created.connect(skip_durability, dispatch_uid="rollbackproof")
         schema = Schema(config)
         before = schema.identity()
         import django

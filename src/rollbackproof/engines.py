@@ -72,9 +72,9 @@ class Postgres:
         for name in ("", "home", "socket"):
             (self.root / name).mkdir(mode=0o700)
         home: Bind = ("--bind", str(self.root / "home"), "/state")
-        done = self.sandbox.run([f"{self.binaries}/initdb", "-D", "/state/data", "-U", self.ADMIN, "--pwfile=/deployproof/password",
+        done = self.sandbox.run([f"{self.binaries}/initdb", "-D", "/state/data", "-U", self.ADMIN, "--pwfile=/rollbackproof/password",
                                  "--auth-local=scram-sha-256", "--auth-host=reject", "-E", "UTF8", "--locale=C", "--no-sync"],
-                                roots=self.roots, binds=[home], data={"/deployproof/password": self.admin_password.encode()}, timeout=120)
+                                roots=self.roots, binds=[home], data={"/rollbackproof/password": self.admin_password.encode()}, timeout=120)
         if not done.ok:
             raise Stop("DATABASE_FAILED", "the cluster could not be created")
         data = self.root / "home" / "data"
@@ -101,11 +101,11 @@ class Postgres:
 
     def _sql(self, script: str, required: bool = True) -> bool:
         password = f"*:*:*:{self.ADMIN}:{self.admin_password}\n".encode()
-        done = self.sandbox.run(["/usr/bin/env", "PGPASSFILE=/deployproof/pgpass", "PGCONNECT_TIMEOUT=10", f"{self.binaries}/psql",
+        done = self.sandbox.run(["/usr/bin/env", "PGPASSFILE=/rollbackproof/pgpass", "PGCONNECT_TIMEOUT=10", f"{self.binaries}/psql",
                                  "-X", "-q", "-At", "-w", "-v", "ON_ERROR_STOP=1", "-h", "/socket", "-U", self.ADMIN, "-d", "postgres",
                                  "-f", "-"],
                                 roots=self.roots, binds=[("--ro-bind", str(self.root / "socket"), "/socket")], stdin=script.encode(),
-                                data={"/deployproof/pgpass": password}, timeout=120)
+                                data={"/rollbackproof/pgpass": password}, timeout=120)
         if required and not done.ok:
             raise Stop("DATABASE_FAILED", "a state could not be prepared")
         return done.ok

@@ -1,6 +1,6 @@
 # Implementation plan
 
-Source of truth: [DeployProof-SRS.md](../DeployProof-SRS.md) (DP-SRS 1.0).
+Source of truth: [RollbackProof-SRS.md](../RollbackProof-SRS.md) (DP-SRS 1.0).
 
 ## Shape
 

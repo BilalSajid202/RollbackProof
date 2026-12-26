@@ -13,7 +13,7 @@ class Entry(NamedTuple):
 
 CATALOG: dict[str, Entry] = {
     # Command, profile and registry
-    "COMMAND_INVALID": Entry("invalid", "The command line is not valid.", "Run deployproof --help."),
+    "COMMAND_INVALID": Entry("invalid", "The command line is not valid.", "Run rollbackproof --help."),
     "PROFILE_MISSING": Entry("invalid", "The named profile does not exist.", "Create the profile in the trusted profile directory."),
     "PROFILE_INVALID": Entry("invalid", "The profile is not valid.", "Compare the profile with the documented keys and values."),
     "REGISTRY_INVALID": Entry("invalid", "The probe registry is not valid.", "Compare the registry with the documented keys and values."),
@@ -103,7 +103,7 @@ CATALOG: dict[str, Entry] = {
                                   "Inspect the run directory manually."),
     "STATE_UNSUPPORTED": Entry("error", "The run journal is damaged or has an unknown version. It was not changed.",
                                "Use the version that wrote the journal, or inspect it manually."),
-    "CLEANUP_INCOMPLETE": Entry("error", "Owned resources remain after the run.", "Run deployproof clean with the reported run ID."),
+    "CLEANUP_INCOMPLETE": Entry("error", "Owned resources remain after the run.", "Run rollbackproof clean with the reported run ID."),
     "INTERRUPTED": Entry("incomplete", "The operator interrupted the evaluation.", "Repeat the command."),
     "INTERNAL_ERROR": Entry("error", "An internal error prevented a reliable result.", "Repeat the command and report the defect."),
     "SUMMARY_LIMIT": Entry("incomplete", "The result does not fit the restricted summary.", "Run the command without --summary-only."),

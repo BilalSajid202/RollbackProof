@@ -195,7 +195,7 @@ def test_lock_file_of_the_commit(project, name, text, expected):
     ("2.1+cu.118", "2.1+cu-118", True), ("custom", "custom", True), ("custom", "other", False), ("4.6.1", "4.6.*", False),
 ])
 def test_versions_compare_as_pip_compares_them(installed, pinned, accepted):
-    from deployproof.environments import _satisfies
+    from rollbackproof.environments import _satisfies
 
     assert _satisfies(installed, pinned) is accepted
 
@@ -233,7 +233,7 @@ def test_broad_environment_directories_are_refused(project, private_home):
 def test_configuration_inside_the_repository_is_refused(project):
     p = project()
     inside = p.path / "conf"
-    shutil.copytree(p.config, inside / "deployproof")
+    shutil.copytree(p.config, inside / "rollbackproof")
     commit(p.path)
     value = p.run("plan", XDG_CONFIG_HOME=str(inside))
     assert (codes(value), value["exit"]) == (["REGISTRY_INVALID"], 2)

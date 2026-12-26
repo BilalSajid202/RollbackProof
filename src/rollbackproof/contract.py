@@ -23,7 +23,7 @@ def check_summary(stdout: bytes, exit_code: int, operation: str) -> str:
     codes, count, verdict = value["codes"], value["finding_count"], value["verdict"]
     if not (
         type(value["schema_version"]) is int and value["schema_version"] == SCHEMA_VERSION
-        and value["product"] == "deployproof" and value["operation"] == operation
+        and value["product"] == "rollbackproof" and value["operation"] == operation
         and isinstance(verdict, str) and EXIT.get(verdict) == exit_code
         and type(value["coverage_complete"]) is bool
         and isinstance(codes, list) and all(isinstance(c, str) and c in CATALOG for c in codes)

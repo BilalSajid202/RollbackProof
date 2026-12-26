@@ -19,7 +19,7 @@ exit codes: 0 PASS, 1 FAIL, 2 INVALID, 3 INCOMPLETE, 4 ERROR, 5 REVIEW, 130 inte
 Only exit 0 for the exact operation and scope requested counts as success.
 A passing plan checks prerequisites only. It never establishes compatibility.
 If a summary reports SUMMARY_LIMIT, run the same command without --summary-only.
-Profiles are read from <user-config>/deployproof/profiles/<name>.json.
+Profiles are read from <user-config>/rollbackproof/profiles/<name>.json.
 """
 
 
@@ -57,9 +57,9 @@ def _matching(pattern: str):
 
 def _parser() -> argparse.ArgumentParser:
     options = {"epilog": _EPILOG, "formatter_class": argparse.RawDescriptionHelpFormatter}
-    parser = _Parser(prog="deployproof", description="Check offline whether two Django releases can share a database "
+    parser = _Parser(prog="rollbackproof", description="Check offline whether two Django releases can share a database "
                      "during a deployment and after a rollback.", **options)
-    parser.add_argument("--version", action="version", version=f"deployproof {__version__}")
+    parser.add_argument("--version", action="version", version=f"rollbackproof {__version__}")
     commands = parser.add_subparsers(dest="operation", required=True, metavar="{plan,check,clean}")
     for name, text in (("plan", "show the matrix and check prerequisites; never runs project code"),
                        ("check", "run the matrix in the isolated runner"),

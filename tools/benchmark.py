@@ -34,7 +34,7 @@ def main() -> int:
     mode = sys.argv[1]
     folder = Path(tempfile.mkdtemp())
     os.environ["HOME"] = str(folder / "home")
-    config = folder / "home/.config/deployproof"
+    config = folder / "home/.config/rollbackproof"
     for name in ("profiles", "probes"):
         (config / name).mkdir(parents=True)
     project = Project(folder, config, engine="postgres" if mode == "postgres" else "sqlite")

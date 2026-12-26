@@ -47,7 +47,7 @@ os.execv("/usr/bin/bwrap", ["bwrap", *head, *{list(add)!r}, *args[end:]])
 
 @pytest.mark.parametrize("change", [
     {"drop": ["--unshare-net"]}, {"drop": ["--unshare-pid"]}, {"drop": ["--unshare-ipc"]},
-    {"drop": ["--unshare-uts", "--hostname", "deployproof"]},
+    {"drop": ["--unshare-uts", "--hostname", "rollbackproof"]},
     {"drop": ["--remount-ro"]}, {"add": ["--ro-bind", "/var", "/var"]}, {"add": ["--ro-bind", "/run", "/run"]},
     {"add": ["--bind", "/tmp", "/host"]}, {"add": ["--setenv", "PGHOST", "db"]}, {"add": ["--uid", "0"]},
     {"add": ["--ro-bind", "/sys", "/sys"]},
@@ -175,7 +175,7 @@ def slow_check(p, temporary):
                              stderr=subprocess.PIPE)
     deadline = time.time() + 60
     while child.poll() is None and time.time() < deadline:
-        for root in temporary.glob("deployproof-*"):
+        for root in temporary.glob("rollbackproof-*"):
             if (root / "states/state2").exists():
                 time.sleep(2)
                 return child, root
@@ -218,7 +218,7 @@ def test_interruption_ends_every_parallel_probe(project, temporary, private_home
     deadline, running = time.time() + 60, 0
     while running < 4 and child.poll() is None and time.time() < deadline:
         time.sleep(0.2)
-        root = next(iter(temporary.glob("deployproof-*")), None)
+        root = next(iter(temporary.glob("rollbackproof-*")), None)
         running = len(sandboxes(root)) // 2 if root else 0  # outer and inner bubblewrap share their arguments
     assert running >= 4
     began = time.time()
@@ -230,11 +230,11 @@ def test_interruption_ends_every_parallel_probe(project, temporary, private_home
 
 def test_killed_run_is_recovered_by_clean(project, temporary, private_home):
     p = project()
-    neighbour = temporary / "deployproof-neighbour"
+    neighbour = temporary / "rollbackproof-neighbour"
     neighbour.mkdir()
     (neighbour / "db.sqlite3").write_text("precious")
     child, root = slow_check(p, temporary)
-    run_id = root.name.removeprefix("deployproof-")
+    run_id = root.name.removeprefix("rollbackproof-")
     assert codes(p.run("clean", "--run", run_id)) == ["RUN_ACTIVE"]
     child.kill()
     child.communicate()
@@ -270,7 +270,7 @@ def test_killed_migration_is_an_infrastructure_error(project, temporary, private
 @pytest.fixture
 def abandoned(temporary, private_home, tmp_path):
     """Resources of a run whose process is gone."""
-    from deployproof.workspace import Workspace, state_directory
+    from rollbackproof.workspace import Workspace, state_directory
 
     workspace = Workspace.create(tmp_path / "checkout")
     (workspace.root / "data").write_text("x")
@@ -279,8 +279,8 @@ def abandoned(temporary, private_home, tmp_path):
 
 
 def clean(run_id):
-    from deployproof import cli
-    from deployproof.model import Stop
+    from rollbackproof import cli
+    from rollbackproof.model import Stop
 
     try:
         result = cli.evaluate(type("Args", (), {"operation": "clean", "run": run_id}))
@@ -303,7 +303,7 @@ def test_clean_removes_only_verified_resources(abandoned):
 @pytest.mark.parametrize("damage", ["marker", "no_marker", "copy", "link"])
 def test_clean_refuses_unverified_ownership(abandoned, tmp_path, damage):
     workspace, state = abandoned
-    marker = workspace.root / ".deployproof-run"
+    marker = workspace.root / ".rollbackproof-run"
     if damage == "marker":
         marker.write_text(f"{workspace.run_id} {'0' * 32}\n")
     elif damage == "no_marker":
@@ -321,7 +321,8 @@ def test_clean_refuses_unverified_ownership(abandoned, tmp_path, damage):
 
 
 @pytest.mark.parametrize("change", [
-    "", "{", {"schema_version": 2}, {"root": "/etc"}, {"root": "/tmp/../deployproof-x"}, {"extra": 1}, {"token": "x"}, {"run_id": "0" * 32},
+    "", "{", {"schema_version": 2}, {"root": "/etc"}, {"root": "/tmp/../rollbackproof-x"}, {"extra": 1}, {"token": "x"},
+    {"run_id": "0" * 32},
 ])
 def test_damaged_journal_is_kept(abandoned, change):
     workspace, state = abandoned
@@ -334,7 +335,7 @@ def test_damaged_journal_is_kept(abandoned, change):
 
 def test_interruption_before_the_directory_or_marker_exists(abandoned):
     workspace, state = abandoned
-    for name in ("data", ".deployproof-run"):
+    for name in ("data", ".rollbackproof-run"):
         (workspace.root / name).unlink()
     journal = state / f"{workspace.run_id}.json"
     value = {**json.loads(journal.read_text()), "status": "creating", "device": 0, "inode": 0}

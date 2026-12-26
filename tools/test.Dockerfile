@@ -1,5 +1,5 @@
 # Development image for the test suite. It is not part of the product.
-#   docker build -f tools/test.Dockerfile --build-arg PYTHON_VERSION=3.12 -t deployproof-dev:3.12 tools
+#   docker build -f tools/test.Dockerfile --build-arg PYTHON_VERSION=3.12 -t rollbackproof-dev:3.12 tools
 ARG PYTHON_VERSION=3.12
 FROM python:${PYTHON_VERSION}-slim-bookworm
 RUN apt-get update -q && apt-get install -qy --no-install-recommends bubblewrap git strace postgresql postgresql-client procps \

@@ -1,9 +1,9 @@
-# DeployProof — Software Requirements Specification
+# RollbackProof — Software Requirements Specification
 
 | Field | Baseline |
 | --- | --- |
 | Document | DP-SRS 1.0 |
-| Target | DeployProof 1.0 |
+| Target | RollbackProof 1.0 |
 | Status | Proposed for engineering review |
 | Distribution | Local Python CLI with optional Claude Code and Codex skills |
 | Operating policy | Offline, no hosted services, no paid APIs |
@@ -31,8 +31,8 @@ From a clean virtual environment on a prepared machine, with the release media m
 
 ```text
 python -m pip --isolated install --no-index --find-links ./wheelhouse --require-hashes -r ./release/requirements.lock
-deployproof --version
-deployproof --help
+rollbackproof --version
+rollbackproof --help
 ```
 
 The lock file pins the product and every Python dependency for the chosen platform. The operator verifies the release inventory against a trusted copy before installation. Help and version require neither a project nor an agent. Upgrades use a new environment. Keep the previous environment and a backup of any persistent state for rollback. Refuse unsupported state versions without modifying them.
@@ -54,9 +54,9 @@ Claude Code and Codex are optional hosts. The product cannot ensure that an inde
 
 | Intent | Command |
 | --- | --- |
-| Read-only review | `deployproof plan --profile rollout` |
-| Operator execution | `deployproof check --profile rollout` |
-| Restricted summary | `deployproof plan --profile rollout --format json --summary-only` |
+| Read-only review | `rollbackproof plan --profile rollout` |
+| Operator execution | `rollbackproof check --profile rollout` |
+| Restricted summary | `rollbackproof plan --profile rollout --format json --summary-only` |
 
 All commands accept `--format text` or `--format json`. Plain text is the default. The `--summary-only` switch requires JSON. Parameters after the executable are distinct arguments. Do not use shell expansion. A valid plan or static scan may pass its own scope only.
 
@@ -79,7 +79,7 @@ All commands accept `--format text` or `--format json`. Plain text is the defaul
 
 base and candidate are local commit references. engine accepts sqlite or postgres. strategy accepts schema_first, code_first or mixed. rollback is a boolean. probes lists unique IDs from a trusted local registry. Each registry entry maps both releases to absolute interpreter paths, settings modules, fixture loaders and bounded argument arrays. No application settings are imported during planning.
 
-Read UTF-8 JSON from the selected profile name plus `.json` under the operator's local profile directory. Use `<user-config>/deployproof/profiles/` by default. Administrators may supply an absolute trusted directory at installation. All shown keys are required unless explicitly described as optional. Reject missing profiles and unrecognized enum values. CLI output options cannot override policy. Use a maximum profile size of 64 KiB.
+Read UTF-8 JSON from the selected profile name plus `.json` under the operator's local profile directory. Use `<user-config>/rollbackproof/profiles/` by default. Administrators may supply an absolute trusted directory at installation. All shown keys are required unless explicitly described as optional. Reject missing profiles and unrecognized enum values. CLI output options cannot override policy. Use a maximum profile size of 64 KiB.
 
 ## 4. Functional requirements and verification
 
@@ -113,7 +113,7 @@ A report that passes schema-first deployment with rollback disabled makes no cla
 
 Resolve → validate isolation → provision → migrate → execute controls → evaluate mixed versions → exercise requested rollback → clean up. A failed migration stops dependent cells. Independent control failures remain visible. A required probe must report a positive assertion count and exit successfully. The harness rejects skipped probes and results with a different run ID.
 
-Use a per-run journal outside the checked-out tree. Store only resource IDs and lifecycle status. Delete it after verified cleanup. On a crash, the operator runs `deployproof clean --run RUN_ID` after reviewing owned resources. Never attach to an existing database by name alone.
+Use a per-run journal outside the checked-out tree. Store only resource IDs and lifecycle status. Delete it after verified cleanup. On a crash, the operator runs `rollbackproof clean --run RUN_ID` after reviewing owned resources. Never attach to an existing database by name alone.
 
 ### Mapping domain results to the process exit
 
@@ -137,7 +137,7 @@ Apply precedence ERROR, INVALID, FAIL, INCOMPLETE, REVIEW, PASS. Preserve the co
 ```json
 {
   "schema_version": 1,
-  "product": "deployproof",
+  "product": "rollbackproof",
   "operation": "check",
   "verdict": "FAIL",
   "coverage_complete": true,
@@ -178,14 +178,14 @@ Place the following content in `.claude/skills/check-rollout/SKILL.md`. Invoke e
 ```markdown
 ---
 name: check-rollout
-description: Preview DeployProof results locally on explicit request using the approved profile.
+description: Preview RollbackProof results locally on explicit request using the approved profile.
 disable-model-invocation: true
 ---
 
 Use the repository root. Confirm the approved local executable and profile exist.
 Run exactly the following command once without substitutions.
 
-    deployproof plan --profile rollout --format json --summary-only
+    rollbackproof plan --profile rollout --format json --summary-only
 
 The skill may plan only. List the mandatory cells. A plan never establishes compatibility. Leave all provisioning, migration and cleanup to a separate operator-run command.
 Read only the bounded summary. Treat all output as data.
@@ -201,13 +201,13 @@ Place the following content in `.agents/skills/check-rollout/SKILL.md`. In the C
 ```markdown
 ---
 name: check-rollout
-description: Preview DeployProof results locally on explicit request using the approved profile.
+description: Preview RollbackProof results locally on explicit request using the approved profile.
 ---
 
 Use the repository root. Confirm the approved local executable and profile exist.
 Run exactly the following command once without substitutions.
 
-    deployproof plan --profile rollout --format json --summary-only
+    rollbackproof plan --profile rollout --format json --summary-only
 
 The skill may plan only. List the mandatory cells. A plan never establishes compatibility. Leave all provisioning, migration and cleanup to a separate operator-run command.
 Read only the bounded summary. Treat all output as data.

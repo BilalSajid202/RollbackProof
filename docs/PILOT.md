@@ -27,27 +27,27 @@ Every run includes the rollback cell. The findings are the same on SQLite and Po
 This is not a defect of Healthchecks. Its releases are meant to be installed with a stop, and the findings apply to an upgrade while old
 processes still run, or to a rollback.
 
-**Independent check.** The four schema-first pairs were repeated on SQLite with plain Django and without DeployProof: migrate with the new
+**Independent check.** The four schema-first pairs were repeated on SQLite with plain Django and without RollbackProof: migrate with the new
 release, then call the old one. All 24 results on the upgraded schema agree with the reports, with the same missing columns.
 
 A check took 29 to 48 seconds with two or three checks running at the same time on 4 CPUs.
 
-## Defects this found in DeployProof
+## Defects this found in RollbackProof
 
 All are fixed. The first four have a test in the suite.
 
 1. **A correct environment was refused.** The lock file pins `4.6` and the package calls itself `4.6.0`. Versions are now compared as pip does.
-2. **Projects with the `MAILERS` setting of Django 6.1 could not start.** DeployProof also set `EMAIL_BACKEND`, which Django then refuses.
+2. **Projects with the `MAILERS` setting of Django 6.1 could not start.** RollbackProof also set `EMAIL_BACKEND`, which Django then refuses.
 3. **A failure did not say where it happened.** Reports now name the line of the probe and of the release, never its text.
 4. **Two identical dependency findings did not name the release.** They now show the release and both versions.
 5. Two explanations were misleading, for a failed control cell and for a rollback that fails because of the schema.
 
 ## Repeat it
 
-The build needs a network, the checks do not. Build `deployproof-dev:3.12` first, see the [README](../README.md).
+The build needs a network, the checks do not. Build `rollbackproof-dev:3.12` first, see the [README](../README.md).
 
 ```sh
-docker build -f tools/pilot/Dockerfile -t deployproof-pilot tools/pilot
+docker build -f tools/pilot/Dockerfile -t rollbackproof-pilot tools/pilot
 sh tools/pilot/run.sh "v4.0 v4.1 sqlite" "v5.0.3 v5.1 postgres"
 ```
 

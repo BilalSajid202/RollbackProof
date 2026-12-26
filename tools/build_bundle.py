@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = re.search(r'__version__ = "([^"]+)"', (ROOT / "src/deployproof/__init__.py").read_text("utf-8"))[1]
+VERSION = re.search(r'__version__ = "([^"]+)"', (ROOT / "src/rollbackproof/__init__.py").read_text("utf-8"))[1]
 
 
 def sha256(path: Path) -> str:
@@ -34,7 +34,7 @@ def build_wheel(target: Path) -> Path:
     """Build from a clean copy, so stale build output cannot enter the wheel."""
     with tempfile.TemporaryDirectory() as temporary:
         source = Path(temporary) / "source"
-        shutil.copytree(ROOT / "src/deployproof", source / "src/deployproof", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / "src/rollbackproof", source / "src/rollbackproof", ignore=shutil.ignore_patterns("__pycache__"))
         for name in ("pyproject.toml", "README.md", "LICENSE"):
             shutil.copy(ROOT / name, source / name)
         env = {**os.environ, "SOURCE_DATE_EPOCH": git("log", "-1", "--format=%ct") or "1767225600", "PIP_NO_INDEX": "1"}
@@ -48,18 +48,18 @@ def build_wheel(target: Path) -> Path:
 
 def main() -> None:
     output = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "dist").resolve()
-    bundle = output / f"deployproof-{VERSION}-offline"
+    bundle = output / f"rollbackproof-{VERSION}-offline"
     if bundle.exists():
         raise SystemExit(f"{bundle} already exists; remove it first")
     (bundle / "release").mkdir(parents=True)
     wheel = build_wheel(bundle / "wheelhouse")
-    (bundle / "release/requirements.lock").write_bytes(f"deployproof=={VERSION} --hash=sha256:{sha256(wheel)}\n".encode())
+    (bundle / "release/requirements.lock").write_bytes(f"rollbackproof=={VERSION} --hash=sha256:{sha256(wheel)}\n".encode())
     for source, target in (("integrations", "skills"), ("examples", "examples"), ("docs", "docs")):
         shutil.copytree(ROOT / source, bundle / target, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(ROOT / "LICENSE", bundle / "LICENSE")
     shutil.copy(ROOT / "docs/LICENSES.md", bundle / "release/LICENSES.md")
     files = sorted(p for p in bundle.rglob("*") if p.is_file())
-    inventory = {"product": "deployproof", "version": VERSION, "commit": git("rev-parse", "HEAD") or "unknown",
+    inventory = {"product": "rollbackproof", "version": VERSION, "commit": git("rev-parse", "HEAD") or "unknown",
                  "modified": bool(git("status", "--porcelain")), "runtime_dependencies": [],
                  "files": [{"path": p.relative_to(bundle).as_posix(), "bytes": p.stat().st_size, "sha256": sha256(p)} for p in files]}
     (bundle / "release/inventory.json").write_bytes((json.dumps(inventory, indent=2) + "\n").encode())

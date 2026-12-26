@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: pypi
-      url: https://pypi.org/project/deployproof/
+      url: https://pypi.org/project/rollbackproof/
     permissions:
       id-token: write # proves to PyPI which workflow is publishing
     steps:

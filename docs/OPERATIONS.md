@@ -1,6 +1,6 @@
 # Operator guide
 
-DeployProof answers one question about two Django releases: can the previous release keep serving requests after the migration, and can
+RollbackProof answers one question about two Django releases: can the previous release keep serving requests after the migration, and can
 the team roll back after new writes? Only exit 0 for the exact operation and scope you asked for counts as success.
 
 ## 1. Prepare the host
@@ -9,7 +9,7 @@ The host is Linux x86-64 with these programs already installed:
 
 | Program | Purpose |
 | --- | --- |
-| CPython 3.11 to 3.14 | Runs DeployProof |
+| CPython 3.11 to 3.14 | Runs RollbackProof |
 | Git | Reads the two releases |
 | bubblewrap (`/usr/bin/bwrap`) | Isolates application code. Unprivileged user namespaces must be allowed. |
 | PostgreSQL 13 or later: `postgres`, `initdb`, `psql` | Only for `"engine": "postgres"` |
@@ -17,7 +17,7 @@ The host is Linux x86-64 with these programs already installed:
 
 Some distributions, among them Ubuntu 24.04, block unprivileged user namespaces with AppArmor. `plan` then reports
 `ISOLATION_UNVERIFIED`. Allow them for bubblewrap with the supplied [profile](apparmor-bwrap). This lets every local user run bubblewrap
-with user namespaces, so ask the administrator of a shared host first. DeployProof has no switch that skips isolation.
+with user namespaces, so ask the administrator of a shared host first. RollbackProof has no switch that skips isolation.
 
 ```sh
 sudo cp docs/apparmor-bwrap /etc/apparmor.d/bwrap
@@ -30,19 +30,19 @@ Compare `release/SHA256SUMS` with a trusted copy, then install into a new virtua
 
 ```sh
 sha256sum --check --quiet release/SHA256SUMS
-python3 -m venv /opt/deployproof-1.0.0rc1
-/opt/deployproof-1.0.0rc1/bin/python -m pip --isolated install --no-index --find-links ./wheelhouse --require-hashes -r ./release/requirements.lock
-/opt/deployproof-1.0.0rc1/bin/deployproof --version
+python3 -m venv /opt/rollbackproof-1.0.0rc1
+/opt/rollbackproof-1.0.0rc1/bin/python -m pip --isolated install --no-index --find-links ./wheelhouse --require-hashes -r ./release/requirements.lock
+/opt/rollbackproof-1.0.0rc1/bin/rollbackproof --version
 ```
 
 For an upgrade, create another environment and keep the old one until the new one is accepted. Finish or clean interrupted runs first.
 
 An administrator can fix the trusted directory for all users of an environment. Write
-`<environment>/etc/deployproof/site.json` with `{"config_directory": "/etc/deployproof"}`.
+`<environment>/etc/rollbackproof/site.json` with `{"config_directory": "/etc/rollbackproof"}`.
 
 ## 3. Trusted configuration
 
-The default directory is `~/.config/deployproof` (or `$XDG_CONFIG_HOME/deployproof`). It must lie outside the examined repository.
+The default directory is `~/.config/rollbackproof` (or `$XDG_CONFIG_HOME/rollbackproof`). It must lie outside the examined repository.
 Files must belong to you or root, must not be writable by everyone and must not be links. Start from `examples/`.
 
 ```text
@@ -82,13 +82,13 @@ probe but does not count, so a probe without a counted assertion is incomplete. 
   to `environment`.
 - Call worker tasks as functions. Celery and Django tasks run in the same process.
 
-DeployProof imports your settings and replaces `DATABASES`, caches, email, logging, `MEDIA_ROOT` and task backends. The rest is unchanged.
+RollbackProof imports your settings and replaces `DATABASES`, caches, email, logging, `MEDIA_ROOT` and task backends. The rest is unchanged.
 
 ## 4. Check a release
 
 ```sh
-deployproof plan --profile rollout
-deployproof check --profile rollout
+rollbackproof plan --profile rollout
+rollbackproof check --profile rollout
 ```
 
 `plan` runs no project code and creates nothing. It lists the mandatory cells, the omitted cells and every missing prerequisite. In JSON
@@ -113,12 +113,12 @@ To make sure that `check` runs exactly what you reviewed, pass the `plan_id` of 
 
 ## 5. Recover an interrupted run
 
-DeployProof removes its processes, databases and files on success, on errors and on Ctrl+C. If it was killed or the host stopped, a
-journal stays in `~/.local/state/deployproof/runs`.
+RollbackProof removes its processes, databases and files on success, on errors and on Ctrl+C. If it was killed or the host stopped, a
+journal stays in `~/.local/state/rollbackproof/runs`.
 
-1. Run `deployproof plan --profile rollout`. The scope lists `interrupted_runs`.
+1. Run `rollbackproof plan --profile rollout`. The scope lists `interrupted_runs`.
 2. Review the directory named in `<run ID>.json`.
-3. Run `deployproof clean --run RUN_ID`.
+3. Run `rollbackproof clean --run RUN_ID`.
 
 `clean` checks the journal, the ownership marker, the directory identity and the lock again. If anything does not match, it reports
 `OWNERSHIP_UNVERIFIED` or `STATE_UNSUPPORTED` and removes nothing. Inspect the directory yourself in that case.
@@ -132,7 +132,7 @@ cp -rn skills/claude-code/.claude /path/to/repository/
 cp -rn skills/codex/.agents /path/to/repository/
 ```
 
-Both skills run the same `plan` command and never more than that. DeployProof does not need either host.
+Both skills run the same `plan` command and never more than that. RollbackProof does not need either host.
 
 ## 7. Known limits
 

@@ -1,6 +1,6 @@
 # Rule catalog
 
-Every code DeployProof can report. If several apply, the verdict follows the order ERROR, INVALID, FAIL,
+Every code RollbackProof can report. If several apply, the verdict follows the order ERROR, INVALID, FAIL,
 INCOMPLETE, REVIEW, PASS. The coverage flag is reported separately.
 
 ## Blocking (FAIL)
@@ -68,7 +68,7 @@ INCOMPLETE, REVIEW, PASS. The coverage flag is reported separately.
 
 | Code | Meaning | What to check |
 | --- | --- | --- |
-| `COMMAND_INVALID` | The command line is not valid. | Run deployproof --help. |
+| `COMMAND_INVALID` | The command line is not valid. | Run rollbackproof --help. |
 | `EVIDENCE_MISMATCH` | The evidence record does not name both releases of this run. | Supply evidence recorded for the same two commits. |
 | `PROFILE_INVALID` | The profile is not valid. | Compare the profile with the documented keys and values. |
 | `PROFILE_MISSING` | The named profile does not exist. | Create the profile in the trusted profile directory. |
@@ -79,7 +79,7 @@ INCOMPLETE, REVIEW, PASS. The coverage flag is reported separately.
 
 | Code | Meaning | What to check |
 | --- | --- | --- |
-| `CLEANUP_INCOMPLETE` | Owned resources remain after the run. | Run deployproof clean with the reported run ID. |
+| `CLEANUP_INCOMPLETE` | Owned resources remain after the run. | Run rollbackproof clean with the reported run ID. |
 | `DATABASE_FAILED` | The isolated database could not be operated. | Check the database binaries and free disk space. |
 | `INTERNAL_ERROR` | An internal error prevented a reliable result. | Repeat the command and report the defect. |
 | `OWNERSHIP_UNVERIFIED` | Ownership of the run resources could not be confirmed, so nothing was removed. | Inspect the run directory manually. |

@@ -6,7 +6,7 @@ logs=$(mktemp -d); number=0
 for pair in "$@"; do
   number=$((number + 1))
   # --privileged only lets bubblewrap create namespaces inside this disposable container.
-  docker run --rm --privileged --network none -v "$root:/mnt:ro" --tmpfs /src:exec,mode=1777 --tmpfs /tmp:exec,mode=1777 deployproof-pilot \
+  docker run --rm --privileged --network none -v "$root:/mnt:ro" --tmpfs /src:exec,mode=1777 --tmpfs /tmp:exec,mode=1777 rollbackproof-pilot \
     sh -c 'cp -r /mnt/src /mnt/tools /src/ && python tools/pilot/run.py "$@"' sh $pair >"$logs/$number" 2>&1 &
 done
 wait

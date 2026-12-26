@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "deployproof"
+name = "rollbackproof"
 description = "Offline check of Django releases: can the previous release keep serving during and after a migration?"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -29,10 +29,10 @@ classifiers = [
 Repository = "https://github.com/BilalSajid202/DeployProof"
 
 [project.scripts]
-deployproof = "deployproof.cli:entry"
+rollbackproof = "rollbackproof.cli:entry"
 
 [tool.setuptools.dynamic]
-version = { attr = "deployproof.__version__" }
+version = { attr = "rollbackproof.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

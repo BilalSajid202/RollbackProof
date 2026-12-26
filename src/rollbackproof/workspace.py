@@ -20,12 +20,12 @@ from .model import Stop
 from .strictjson import JsonProblem, loads
 
 VERSION = 1
-MARKER = ".deployproof-run"
+MARKER = ".rollbackproof-run"
 _KEYS = {"schema_version", "run_id", "root", "token", "device", "inode", "status"}
 
 
 def state_directory() -> Path:
-    return user_directory("XDG_STATE_HOME", ".local/state") / "deployproof" / "runs"
+    return user_directory("XDG_STATE_HOME", ".local/state") / "rollbackproof" / "runs"
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
@@ -55,7 +55,7 @@ class Workspace:
         run_id, token = uuid.uuid4().hex, uuid.uuid4().hex
         lock = os.open(states / f"{run_id}.lock", os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        self = cls(run_id, temporary / f"deployproof-{run_id}", token, lock)
+        self = cls(run_id, temporary / f"rollbackproof-{run_id}", token, lock)
         # The journal exists before the directory, so an interruption at any point leaves a trace.
         self._record("creating")
         self.root.mkdir(mode=0o700)
@@ -93,7 +93,7 @@ class Workspace:
                 or value["status"] not in ("creating", "active", "cleaning") or type(value["device"]) is not int \
                 or type(value["inode"]) is not int or not isinstance(value["token"], str) \
                 or not re.fullmatch(r"[0-9a-f]{64}", value["token"]) or not isinstance(value["root"], str) \
-                or os.path.normpath(value["root"]) != value["root"] or os.path.basename(value["root"]) != f"deployproof-{run_id}" \
+                or os.path.normpath(value["root"]) != value["root"] or os.path.basename(value["root"]) != f"rollbackproof-{run_id}" \
                 or not value["root"].startswith("/"):
             raise Stop("STATE_UNSUPPORTED")
         lock = os.open(state_directory() / f"{run_id}.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)

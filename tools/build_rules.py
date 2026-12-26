@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from deployproof.catalog import CATALOG  # noqa: E402
+from rollbackproof.catalog import CATALOG  # noqa: E402
 
 TITLES = {"block": "Blocking (FAIL)", "incomplete": "Incomplete coverage (INCOMPLETE)", "review": "Advice (REVIEW)",
           "invalid": "Invalid input (INVALID)", "error": "Infrastructure (ERROR)", "info": "Information (no effect on the verdict)"}
@@ -14,7 +14,7 @@ TITLES = {"block": "Blocking (FAIL)", "incomplete": "Incomplete coverage (INCOMP
 
 def text() -> str:
     lines = ["# Rule catalog", "",
-             "Every code DeployProof can report. If several apply, the verdict follows the order ERROR, INVALID, FAIL,",
+             "Every code RollbackProof can report. If several apply, the verdict follows the order ERROR, INVALID, FAIL,",
              "INCOMPLETE, REVIEW, PASS. The coverage flag is reported separately.", ""]
     for disposition, title in TITLES.items():
         lines += [f"## {title}", "", "| Code | Meaning | What to check |", "| --- | --- | --- |"]

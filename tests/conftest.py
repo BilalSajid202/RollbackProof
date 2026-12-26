@@ -19,7 +19,7 @@ def private_home(tmp_path, monkeypatch):
 
 @pytest.fixture
 def config(private_home):
-    root = private_home / ".config" / "deployproof"
+    root = private_home / ".config" / "rollbackproof"
     (root / "profiles").mkdir(parents=True)
     (root / "probes").mkdir()
     return root

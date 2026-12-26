@@ -83,7 +83,7 @@ class Project:
         (self.config / "probes" / name).write_text(text)
 
     def argv(self, operation, *args):
-        return [sys.executable, "-m", "deployproof", operation, *(args if operation == "clean" else ("--profile", "rollout", *args))]
+        return [sys.executable, "-m", "rollbackproof", operation, *(args if operation == "clean" else ("--profile", "rollout", *args))]
 
     def environment(self, **extra):
         return {**os.environ, "PYTHONPATH": SOURCE, **extra}
@@ -103,5 +103,5 @@ def codes(value, *, cells=False):
 
 def leftovers(home):
     """Return what a finished run left in the state directory."""
-    state = home / ".local/state/deployproof/runs"
+    state = home / ".local/state/rollbackproof/runs"
     return sorted(os.listdir(state)) if state.exists() else []
