@@ -29,6 +29,8 @@ jobs:
       - run: docker build -q -f tools/test.Dockerfile --build-arg "PYTHON_VERSION=$VERSION" -t "deployproof-dev:$VERSION" tools
         env:
           VERSION: ${{ matrix.python }}
+      # Ubuntu also blocks user namespaces inside containers. The other job tests the supplied AppArmor profile instead.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: WORKERS=4 LINES_SHOWN=200 sh tools/test.sh "$VERSION"
         env:
           VERSION: ${{ matrix.python }}
@@ -41,4 +43,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sh tools/test_native.sh
+      - run: |
+          sh tools/test_native.sh >"$RUNNER_TEMP/log" 2>&1 && status=0 || status=$?
+          cat "$RUNNER_TEMP/log"
+          # The names and errors of failures become a note on the commit, because logs are only visible after signing in.
+          [ "$status" = 0 ] || echo "::error::$( (grep -E '^(FAILED|ERROR|E  )' "$RUNNER_TEMP/log" | sort | uniq -c | sort -rn | head -40; tail -5 "$RUNNER_TEMP/log") | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          exit "$status"

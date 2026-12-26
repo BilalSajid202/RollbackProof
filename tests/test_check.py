@@ -475,7 +475,9 @@ def test_reference_moved_during_the_run(project, tmp_path):
     place = tmp_path / "temporary"
     place.mkdir()
     child = subprocess.Popen(p.argv("check", "--format", "json"), cwd=p.path, env=p.environment(TMPDIR=str(place)), stdout=subprocess.PIPE)
+    deadline = time.time() + 60
     while not list(place.iterdir()):
+        assert child.poll() is None and time.time() < deadline, "the check never started"
         time.sleep(0.05)
     commit(p.path, "moved")
     value = json.loads(child.communicate(timeout=60)[0])

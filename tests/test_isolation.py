@@ -174,7 +174,7 @@ def slow_check(p, temporary):
     child = subprocess.Popen(p.argv("check", "--format", "json"), cwd=p.path, env=p.environment(), stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE)
     deadline = time.time() + 60
-    while time.time() < deadline:
+    while child.poll() is None and time.time() < deadline:
         for root in temporary.glob("deployproof-*"):
             if (root / "states/state2").exists():
                 time.sleep(2)
@@ -216,7 +216,7 @@ def test_interruption_ends_every_parallel_probe(project, temporary, private_home
     p.only(*names)
     child = subprocess.Popen(p.argv("check", "--format", "json"), cwd=p.path, env=p.environment(), stdout=subprocess.PIPE)
     deadline, running = time.time() + 60, 0
-    while running < 4 and time.time() < deadline:
+    while running < 4 and child.poll() is None and time.time() < deadline:
         time.sleep(0.2)
         root = next(iter(temporary.glob("deployproof-*")), None)
         running = len(sandboxes(root)) // 2 if root else 0  # outer and inner bubblewrap share their arguments
