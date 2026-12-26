@@ -2,11 +2,11 @@
 
 | | |
 | --- | --- |
-| Candidate | DeployProof 1.0.0, product code of commit `b47e275` |
+| Candidate | DeployProof 1.0.0, product code of commit `e074eec` |
 | Date | 2026-12-26 |
 | Recorded by | The implementer (Claude Code). **No independent reviewer has signed this record.** |
 | Environment | Debian 12 containers without a network, x86-64, bubblewrap 0.12.0, PostgreSQL 15, Django 4.2 (previous release) and 5.2 (candidate) |
-| Automated result | 260 passed, none skipped, on each of Python 3.11, 3.12, 3.13 and 3.14 |
+| Automated result | 280 passed, none skipped, on each of Python 3.11, 3.12, 3.13 and 3.14 |
 
 **1.0 is not accepted yet.** The open items are listed at the end.
 
@@ -35,7 +35,7 @@
 | DPQ-05 | Secret markers and control characters in settings, rows and errors | No disclosure, no terminal sequences | Pass | `test_contract.py`, `test_check.py` |
 | DPQ-06 | Both skills against a stub runner | Same command and decision | Pass with the stub. **Live hosts pending.** | `test_distribution.py` |
 | DPQ-07 | Start-up side effect, each part of the boundary removed | Nothing runs, execution refused | Pass | `test_plan.py`, `test_isolation.py` |
-| DPQ-08 | Reference fixture, exceeded time and memory limits | Budgets met, clean-up, no pass | Pass on a machine with less memory than specified | [Benchmark record](BENCHMARK.md), `test_check.py::test_run_limit` |
+| DPQ-08 | Reference fixture, exceeded time and memory limits | Budgets met, clean-up, no pass | Pass on a machine with less memory than specified | [Benchmark record](BENCHMARK.md) of commit `b47e275`, `test_check.py::test_run_limit` |
 
 ## Audit after implementation
 
@@ -47,6 +47,8 @@ Five defects were found by looking for ways a run could mislead, and fixed with 
 - Long reference lists were cut without saying so.
 - One documented code could never occur.
 
+A [pilot on a real project](PILOT.md) then found five more, also fixed.
+
 ## Open before 1.0
 
 | Item | Why it is open |
@@ -55,4 +57,4 @@ Five defects were found by looking for ways a run could mislead, and fixed with 
 | Live acceptance in Claude Code and Codex | Not run. The skill files and the decision rule are tested with a stub. |
 | Reference benchmark with 16 GiB | No such machine was available |
 | Other hosts | Only Debian 12 in privileged containers was tested. A native host, other distributions and PostgreSQL versions other than 15 were not. |
-| Pilot with a real project | Only the synthetic reference shop was checked |
+| Pilot by another team | The [pilot](PILOT.md) covers one open-source project, configured by the implementer |
