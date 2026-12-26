@@ -6,8 +6,13 @@ import os
 import selectors
 import signal
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
+
+
+class Cancelled(Exception):
+    """Another thread ended the run."""
 
 
 @dataclass
@@ -32,10 +37,10 @@ def find_executable(name: str) -> str | None:
     return None
 
 
-def start(argv: list[str], env: dict[str, str], cwd: str, stdout=subprocess.PIPE) -> subprocess.Popen:
+def start(argv: list[str], env: dict[str, str], cwd: str, stdout=subprocess.PIPE, pass_fds=()) -> subprocess.Popen:
     # Raw output may quote application data, so stderr is never kept.
     return subprocess.Popen(argv, env=env, cwd=cwd, stdin=subprocess.PIPE, stdout=stdout, stderr=subprocess.DEVNULL,
-                            start_new_session=True)
+                            start_new_session=True, pass_fds=pass_fds)
 
 
 def stop(child: subprocess.Popen) -> None:
@@ -55,13 +60,13 @@ def stop(child: subprocess.Popen) -> None:
 
 
 def run(argv: list[str], *, env: dict[str, str], cwd: str = "/", stdin: bytes = b"", timeout: float = 60.0,
-        max_output: int = 64 * 1024 * 1024, sink=None) -> Completed:
-    """Run one child on this thread. The parent-death signal of the sandbox depends on the starting thread.
+        max_output: int = 64 * 1024 * 1024, sink=None, pass_fds=(), cancel: threading.Event | None = None) -> Completed:
+    """Run one child and wait for it on the starting thread, whose end would trigger the parent-death signal of the sandbox.
 
     ``sink`` receives output chunks instead of memory, for large Git objects.
     """
     deadline = time.monotonic() + timeout
-    child = start(argv, env, cwd)
+    child = start(argv, env, cwd, pass_fds=pass_fds)
     chunks: list[bytes] = []
     size, sent, timed_out, overflow = 0, 0, False, False
     view = memoryview(stdin)
@@ -79,7 +84,9 @@ def run(argv: list[str], *, env: dict[str, str], cwd: str = "/", stdin: bytes = 
                 if left <= 0:
                     timed_out = True
                     break
-                for key, _ in selector.select(left):
+                if cancel is not None and cancel.is_set():
+                    raise Cancelled
+                for key, _ in selector.select(left if cancel is None else min(left, 0.2)):
                     if key.fileobj is child.stdin:
                         try:
                             sent += os.write(child.stdin.fileno(), view[sent:sent + 65536])

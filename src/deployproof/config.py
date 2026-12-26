@@ -24,7 +24,8 @@ _REFERENCE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./+-]{0,254}(?:[~^][0-9]{0,4}){
 _CALLABLE = re.compile(r"([A-Za-z_][A-Za-z0-9_]{0,63}):([A-Za-z_][A-Za-z0-9_]{0,63})")
 _MODULE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", re.ASCII)
 _VARIABLE = re.compile(r"[A-Z_][A-Z0-9_]{0,63}")
-_LIMITS = {"probe_seconds": (1, 3600, 60), "run_seconds": (1, 86400, 900), "memory_mb": (128, 65536, 4096)}
+_LIMITS = {"probe_seconds": (1, 3600, 60), "run_seconds": (1, 86400, 900), "memory_mb": (128, 65536, 4096),
+           "parallel_probes": (1, 32, 4)}
 # Variables that would steer the interpreter, the loader or a database client.
 _RESERVED = re.compile(r"(PYTHON|LD_|PG|DEPLOYPROOF|GIT_).*|PATH|HOME|DJANGO_SETTINGS_MODULE|TMPDIR|.*_PROXY")
 

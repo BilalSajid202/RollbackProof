@@ -15,6 +15,7 @@ from .environments import Environment, compare_lock, inspect, supported_host, vi
 from .gitio import Git
 from .model import Finding, Stop
 from .process import run
+from .sandbox import Sandbox
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,7 @@ class Plan:
     engine_version: str = ""
     findings: list[Finding] = field(default_factory=list)
     blocked: bool = False  # nothing can be executed
+    sandbox: Sandbox | None = None
 
     @property
     def cells(self) -> list[Cell]:
@@ -184,6 +186,12 @@ def build(profile: Profile, registry: Registry, directory: Path) -> Plan:
         if not all(versions):
             attempt(_raise, "ENGINE_UNAVAILABLE", "a release interpreter has no SQLite support")
         plan.engine_version = " and ".join(dict.fromkeys(v for v in versions if v))
+    plan.sandbox = attempt(Sandbox, registry.runner, private)
+    if plan.sandbox is not None:
+        for environment in {e.roots: e for e in plan.environments.values()}.values():
+            attempt(plan.sandbox.verify, environment.interpreter, environment.roots)
+            if plan.blocked:
+                break
     return plan
 
 

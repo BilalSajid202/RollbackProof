@@ -76,6 +76,7 @@ CATALOG: dict[str, Entry] = {
     "PROBE_SKIPPED": Entry("incomplete", "A required probe skipped itself.", "Make the probe run unconditionally."),
     "PROBE_NO_ASSERTIONS": Entry("incomplete", "A required probe reported no assertion.", "Assert an observable result in the probe."),
     "PROBE_TIMEOUT": Entry("incomplete", "A probe exceeded its time limit.", "Look for a lock or an endless task in the probe."),
+    "PROBE_MEMORY_LIMIT": Entry("incomplete", "A probe exceeded its memory limit.", "Reduce the fixture or raise the local limit."),
     "PROBE_CHANGED_SCHEMA": Entry("incomplete", "A probe migrated, replaced or altered its database.",
                                   "Use the supplied database and remove test-runner setup from the probe."),
     "SCHEMA_MISMATCH": Entry("error", "A cell did not start from the expected schema.", "Repeat the check and report the defect."),

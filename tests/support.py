@@ -59,6 +59,17 @@ class Project:
         (self.config / "profiles/rollout.json").write_text(json.dumps(self.profile))
         (self.config / "registry.json").write_text(json.dumps(self.registry))
 
+    def only(self, *probes, rollback=False, strategy="schema_first"):
+        self.profile.update(probes=list(probes), rollback=rollback, strategy=strategy)
+        self.save()
+
+    def add_probe(self, name, function, module="extra"):
+        """Register the same probe function for both releases."""
+        entry = copy.deepcopy(self.registry["probes"]["customer_read"])
+        for side in entry.values():
+            side["probe"] = f"{module}:{function}"
+        self.registry["probes"][name] = entry
+
     def sides(self, release):
         return [entry[release] for entry in self.registry["probes"].values()]
 
@@ -87,3 +98,9 @@ class Project:
 
 def codes(value, *, cells=False):
     return sorted({f["code"] for f in value["findings"] if cells or f["disposition"] != "info"})
+
+
+def leftovers(home):
+    """Return what a finished run left in the state directory."""
+    state = home / ".local/state/deployproof/runs"
+    return sorted(os.listdir(state)) if state.exists() else []

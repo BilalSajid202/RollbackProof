@@ -125,7 +125,7 @@ def registry(config, side=None, **top):
 def test_registry_defaults(config):
     loaded = registry(config)
     assert loaded.runner == "/usr/bin/bwrap"
-    assert loaded.limits == {"probe_seconds": 60, "run_seconds": 900, "memory_mb": 4096}
+    assert loaded.limits == {"probe_seconds": 60, "run_seconds": 900, "memory_mb": 4096, "parallel_probes": 4}
 
 
 @pytest.mark.parametrize("side", [

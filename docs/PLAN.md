@@ -15,7 +15,7 @@ A standard-library-only Python package that runs on Linux. The offline bundle is
 | `sandbox`, `harness` | Namespace boundary, code that runs inside it | DP-03, DP-05, DPQ-07 |
 | `workspace` | Ownership marker, journal, cleanup | DP-09 |
 | `engines` | SQLite and PostgreSQL states | DP-03, DP-04 |
-| `operations` | Run lifecycle, attribution, rollback | DP-04 to DP-08 |
+| `execution`, `operations` | Run lifecycle, parallel probes, attribution, rollback | DP-04 to DP-08 |
 
 ## Milestones
 
