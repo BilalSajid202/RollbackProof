@@ -1,0 +1,113 @@
+"""Every product-defined code: disposition, explanation and what to check."""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+
+class Entry(NamedTuple):
+    disposition: str  # error, invalid, block, incomplete, review or info
+    explanation: str
+    check: str
+
+
+CATALOG: dict[str, Entry] = {
+    # Command, profile and registry
+    "COMMAND_INVALID": Entry("invalid", "The command line is not valid.", "Run deployproof --help."),
+    "PROFILE_MISSING": Entry("invalid", "The named profile does not exist.", "Create the profile in the trusted profile directory."),
+    "PROFILE_INVALID": Entry("invalid", "The profile is not valid.", "Compare the profile with the documented keys and values."),
+    "REGISTRY_INVALID": Entry("invalid", "The probe registry is not valid.", "Compare the registry with the documented keys and values."),
+    "EVIDENCE_MISMATCH": Entry("invalid", "The evidence record does not name both releases of this run.",
+                               "Supply evidence recorded for the same two commits."),
+    "RUN_UNKNOWN": Entry("invalid", "No journal exists for this run ID.", "Take the run ID from the interrupted runs in a full plan."),
+    # Local prerequisites
+    "PLATFORM_UNSUPPORTED": Entry("incomplete", "Releases can only be examined on Linux.", "Use a prepared Linux x86-64 host."),
+    "REGISTRY_MISSING": Entry("incomplete", "The local probe registry does not exist.", "Stage registry.json in the trusted directory."),
+    "PROBE_MISSING": Entry("incomplete", "A required probe is not available.", "Register the probe and stage its trusted file."),
+    "GIT_UNAVAILABLE": Entry("incomplete", "No usable local Git was found.", "Install Git on this host."),
+    "REPOSITORY_UNAVAILABLE": Entry("incomplete", "The current directory is not a usable local repository.",
+                                    "Run the command from the repository root."),
+    "REFERENCE_UNAVAILABLE": Entry("incomplete", "A release reference does not name exactly one local commit.",
+                                   "Stage the commit locally and use a full reference name."),
+    "OBJECT_MISSING": Entry("incomplete", "A required Git object is not available locally.", "Stage a complete clone."),
+    "SOURCE_UNSUPPORTED": Entry("incomplete", "A release contains content that cannot be staged safely.",
+                                "Remove submodules and links that leave the tree, or stage a separate snapshot."),
+    "DIRTY_INPUT": Entry("incomplete", "The checkout has changes that the named commit does not contain.",
+                         "Commit the changes, or name a separately staged snapshot by its commit ID or tag."),
+    "PLAN_CHANGED": Entry("incomplete", "The releases or inputs differ from the approved plan.", "Review a new plan before the check."),
+    "INTERPRETER_MISSING": Entry("incomplete", "A release interpreter is missing or cannot start.",
+                                 "Install the application environment named in the registry."),
+    "DEPENDENCY_MISSING": Entry("incomplete", "A release environment lacks a required package.",
+                                "Install the locked dependencies in that environment."),
+    "DEPENDENCY_MISMATCH": Entry("incomplete", "A release environment differs from the lock file of its commit.",
+                                 "Rebuild the environment from the lock file of that release."),
+    "ENGINE_UNAVAILABLE": Entry("incomplete", "The selected database engine is not available.",
+                                "Install the matching database binaries and name their directory in the registry."),
+    "RUNNER_UNAVAILABLE": Entry("incomplete", "The trusted isolation runner is not available.", "Install bubblewrap on this host."),
+    "ISOLATION_UNVERIFIED": Entry("incomplete", "The isolation boundary could not be verified, so nothing was started.",
+                                  "Allow unprivileged user namespaces for bubblewrap on this host."),
+    "ISOLATION_REFUSED": Entry("incomplete", "An input could reach something outside the isolated run.",
+                               "Remove network addresses, database sockets and broad directories from the registry."),
+    # Execution
+    "FIXTURE_FAILED": Entry("incomplete", "Synthetic records could not be loaded.", "Run the fixture loader against its own release."),
+    "BASE_STARTUP_FAILED": Entry("incomplete", "The previous release does not start in its own environment.",
+                                 "Repair the environment or settings of the previous release."),
+    "BASE_MIGRATION_FAILED": Entry("incomplete", "The previous release cannot build its own schema from zero.",
+                                   "Repair the migration history of the previous release."),
+    "CANDIDATE_STARTUP_FAILED": Entry("block", "The candidate does not start, so it cannot migrate.",
+                                      "Start the candidate in its own environment."),
+    "MIGRATION_FAILED": Entry("block", "The candidate migrations failed on a database that holds data.",
+                              "Run the named migration on a copy that holds representative rows."),
+    "MIGRATIONS_DISABLED": Entry("incomplete", "The settings of a release disable migrations for an application.",
+                                 "Use settings that keep the real migration history."),
+    "SETTINGS_UNSUPPORTED": Entry("incomplete", "The settings of a release define more than one database.",
+                                  "Supply settings with a single database for this check."),
+    "BASE_CONTROL_FAILED": Entry("incomplete", "The previous release fails on its own schema.",
+                                 "Repair the previous release, its probe or its fixture first."),
+    "CANDIDATE_CONTROL_FAILED": Entry("block", "The candidate fails on its own schema.", "Repair the candidate or its probe."),
+    "OLD_CODE_NEW_SCHEMA": Entry("block", "The previous release fails on the upgraded schema.",
+                                 "Check whether both releases can read and write during a staged transition. Keep the old data."),
+    "NEW_CODE_OLD_SCHEMA": Entry("block", "The candidate fails on the schema of the previous release.",
+                                 "Migrate first, or make the candidate tolerate the previous schema."),
+    "ROLLBACK_AFTER_WRITE": Entry("block", "The previous release fails on rows written by the candidate.",
+                                  "Make the previous release accept the new values before the candidate writes them."),
+    "ATTRIBUTION_WITHHELD": Entry("incomplete", "A mixed cell failed, but its control cells are not healthy.",
+                                  "Repair the control cells, then repeat the check."),
+    "PROBE_SKIPPED": Entry("incomplete", "A required probe skipped itself.", "Make the probe run unconditionally."),
+    "PROBE_NO_ASSERTIONS": Entry("incomplete", "A required probe reported no assertion.", "Assert an observable result in the probe."),
+    "PROBE_TIMEOUT": Entry("incomplete", "A probe exceeded its time limit.", "Look for a lock or an endless task in the probe."),
+    "PROBE_CHANGED_SCHEMA": Entry("incomplete", "A probe migrated, replaced or altered its database.",
+                                  "Use the supplied database and remove test-runner setup from the probe."),
+    "SCHEMA_MISMATCH": Entry("error", "A cell did not start from the expected schema.", "Repeat the check and report the defect."),
+    "ROLLBACK_NO_WRITES": Entry("incomplete", "The candidate fixture wrote no rows for the rollback cell.",
+                                "Write representative new values in the candidate fixture."),
+    "CELL_NOT_EXECUTED": Entry("incomplete", "A mandatory cell was not executed.", "Resolve the earlier finding, then repeat the check."),
+    "STEP_TIMEOUT": Entry("incomplete", "A preparation step exceeded its time limit.", "Reduce the fixture or raise the local limit."),
+    "RUN_TIMEOUT": Entry("incomplete", "The run exceeded its time limit.", "Select fewer probes or raise the local limit."),
+    # Advice
+    "SCHEMA_GAP": Entry("review", "Models of one release do not fit the schema of a selected cell, outside the probes.",
+                        "Check whether both releases can read and write the named tables during a staged transition."),
+    "ENGINE_DIFFERS": Entry("review", "A release is configured for a different database engine than the one checked.",
+                            "Repeat the check with the engine that the deployment uses."),
+    "RELEASES_IDENTICAL": Entry("review", "Both references name the same commit.", "Confirm the base and candidate references."),
+    "REFERENCE_MOVED": Entry("review", "A reference moved during the run. The result covers the pinned commits.",
+                             "Repeat the check if the new commit is the release."),
+    # Infrastructure
+    "RESULT_INVALID": Entry("error", "A child process ended without a trustworthy result.", "Repeat the check and inspect free memory."),
+    "DATABASE_FAILED": Entry("error", "The isolated database could not be operated.", "Check the database binaries and free disk space."),
+    "RUN_ACTIVE": Entry("incomplete", "The run is still active.", "Wait for the run to end, or interrupt it."),
+    "OWNERSHIP_UNVERIFIED": Entry("error", "Ownership of the run resources could not be confirmed, so nothing was removed.",
+                                  "Inspect the run directory manually."),
+    "STATE_UNSUPPORTED": Entry("error", "The run journal is damaged or has an unknown version. It was not changed.",
+                               "Use the version that wrote the journal, or inspect it manually."),
+    "CLEANUP_INCOMPLETE": Entry("error", "Owned resources remain after the run.", "Run deployproof clean with the reported run ID."),
+    "INTERRUPTED": Entry("incomplete", "The operator interrupted the evaluation.", "Repeat the command."),
+    "INTERNAL_ERROR": Entry("error", "An internal error prevented a reliable result.", "Repeat the command and report the defect."),
+    "SUMMARY_LIMIT": Entry("incomplete", "The result does not fit the restricted summary.", "Run the command without --summary-only."),
+    # Mandatory cells listed by a plan
+    "CELL_OLD_CODE_OLD_SCHEMA": Entry("info", "Mandatory cell: previous release on its own schema.", "Review the selected probes."),
+    "CELL_NEW_CODE_NEW_SCHEMA": Entry("info", "Mandatory cell: candidate on the upgraded schema.", "Review the selected probes."),
+    "CELL_OLD_CODE_NEW_SCHEMA": Entry("info", "Mandatory cell: previous release on the upgraded schema.", "Review the selected probes."),
+    "CELL_NEW_CODE_OLD_SCHEMA": Entry("info", "Mandatory cell: candidate on the previous schema.", "Review the selected probes."),
+    "CELL_ROLLBACK_AFTER_WRITE": Entry("info", "Mandatory cell: previous release after candidate writes.", "Review the selected probes."),
+}

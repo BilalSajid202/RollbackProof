@@ -1,0 +1,12 @@
+{
+  "base": "refs/tags/v1",
+  "candidate": "HEAD",
+  "engine": "postgres",
+  "strategy": "schema_first",
+  "rollback": true,
+  "probes": [
+    "customer_read",
+    "customer_insert",
+    "invoice_worker"
+  ]
+}
