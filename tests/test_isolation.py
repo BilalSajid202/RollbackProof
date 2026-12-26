@@ -127,6 +127,34 @@ def test_application_sees_nothing_of_the_host(project, tmp_path, private_home, e
     assert value["verdict"] == "PASS", value["findings"]
 
 
+def test_environments_below_the_home_directory_expose_nothing_else(project, private_home):
+    """Common places are ~/envs and a virtual environment inside the checkout."""
+    p = project()
+    (private_home / "secret").write_text("x")
+    for release, place in (("base", private_home / "envs/base"), ("candidate", p.path / ".venv")):
+        place.parent.mkdir(exist_ok=True)
+        subprocess.run(["cp", "-r", f"/opt/envs/{release}", str(place)], check=True)
+        for side in p.sides(release):
+            side["interpreter"] = str(place / "bin/python")
+    p.write(".gitignore", ".venv/\n")
+    commit(p.path)
+    p.probe_file("extra.py", """
+import os
+
+
+def look(probe):
+    home, checkout = probe.arguments
+    probe.check(os.listdir(home) in ([], ["envs"]) if os.path.exists(home) else True)
+    probe.check(os.listdir(checkout) == [".venv"] if os.path.exists(checkout) else True)
+""")
+    p.add_probe("look", "look")
+    for side in p.registry["probes"]["look"].values():
+        side["arguments"] = [str(private_home), str(p.path)]
+    p.only("look")
+    value = p.run("check")
+    assert value["verdict"] == "PASS", value["findings"]
+
+
 def test_temporary_directory_inside_the_repository_is_refused(project, monkeypatch):
     p = project()
     inside = p.path / "tmp"

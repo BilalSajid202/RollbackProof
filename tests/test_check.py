@@ -298,6 +298,68 @@ class Migration(migrations.Migration):
     assert value["findings"][0]["references"] == ["column shop_invoice.note is missing"]
 
 
+def test_untested_table_is_reported_for_a_rollback_without_that_cell(project):
+    """Code first does not require old code on the new schema, but a rollback runs exactly that."""
+    p = project("rename")
+    p.only("invoice_worker", strategy="code_first", rollback=True)
+    value = p.run("check")
+    assert found(value, "SCHEMA_GAP") == [("A/B after B writes", "", ""), ("B/A", "", "")] and value["exit"] == 5
+
+
+def test_stricter_column_needs_review(project):
+    p = project()
+    p.profile["base"] = p.candidate  # there, segment is nullable
+    p.write("shop/models.py", (p.path / "shop/models.py").read_text().replace("max_length=20, null=True", "max_length=20"))
+    p.write("shop/migrations/0011_required.py", """
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+    dependencies = [("shop", "0010_fill_segment")]
+    operations = [migrations.RunSQL("UPDATE shop_customer SET segment = 'x'"),
+                  migrations.AlterField("customer", "segment", models.CharField(max_length=20))]
+""")
+    commit(p.path)
+    p.only("invoice_worker")
+    value = p.run("check")
+    assert codes(value) == ["SCHEMA_GAP"]
+    assert value["findings"][0]["references"] == ["column shop_customer.segment is stricter: it became required"]
+
+
+@pytest.mark.parametrize("statement", ["CREATE EXTENSION file_fdw", "CREATE EXTENSION not_installed", "CREATE ROLE other"])
+def test_missing_privilege_is_not_blamed_on_the_release(project, statement):
+    p = project(engine="postgres")
+    p.write("shop/migrations/0011_privileged.py", f"""
+from django.db import migrations
+
+
+class Migration(migrations.Migration):
+    dependencies = [("shop", "0010_fill_segment")]
+    operations = [migrations.RunSQL({statement!r})]
+""")
+    commit(p.path)
+    p.only("customer_read")
+    value = p.run("check")
+    assert codes(value) == ["CELL_NOT_EXECUTED", "ENGINE_LIMITATION"] and value["exit"] == 3
+
+
+def test_trusted_extension_and_concurrent_index_work(project):
+    p = project(engine="postgres")
+    p.write("shop/migrations/0011_index.py", """
+from django.db import migrations
+
+
+class Migration(migrations.Migration):
+    atomic = False
+    dependencies = [("shop", "0010_fill_segment")]
+    operations = [migrations.RunSQL("CREATE EXTENSION citext"),
+                  migrations.RunSQL("CREATE INDEX CONCURRENTLY extra ON shop_customer (full_name)")]
+""")
+    commit(p.path)
+    p.only("customer_read")
+    assert p.run("check")["verdict"] == "PASS"
+
+
 def test_forgotten_migration_needs_review(project):
     p = project()
     p.write("shop/models.py", (p.path / "shop/models.py").read_text() + "    extra = models.CharField(max_length=5, null=True)\n")

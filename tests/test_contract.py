@@ -97,6 +97,15 @@ def test_profile_names_cannot_leave_the_directory(config, name):
     assert code_of(load_profile, config, name) == "PROFILE_INVALID"
 
 
+def test_early_stops_name_the_request_but_not_raw_input():
+    def scope(*args):
+        return json.loads(command(*args, "--format", "json").stdout)["scope"]
+
+    assert scope("plan", "--profile", "absent") == {"product_version": "1.0.0", "profile": "absent"}
+    assert scope("check", "--profile", "../raw-input") == {"product_version": "1.0.0"}
+    assert scope("clean", "--run", "0" * 32) == {"product_version": "1.0.0", "run_id": "0" * 32}
+
+
 def test_missing_profile(config):
     assert code_of(load_profile, config, "absent") == "PROFILE_MISSING"
 
@@ -211,6 +220,18 @@ def test_precedence_keeps_the_coverage_flag():
 def test_all_codes_fit_the_summary():
     data, _ = render(Result("check", [Finding(c) for c in CATALOG]), "json", True)
     assert len(data) <= SUMMARY_LIMIT and "SUMMARY_LIMIT" in json.loads(data)["codes"]
+
+
+def test_every_catalog_code_can_be_reported():
+    folder = Path(SOURCE) / "deployproof"
+    text = "".join(p.read_text("utf-8") for p in folder.glob("*.py") if p.name != "catalog.py")
+    assert [c for c in CATALOG if f'"{c}"' not in text] == []
+
+
+def test_long_reference_lists_say_what_is_missing():
+    result = Result("check", [Finding("SCHEMA_GAP", references=tuple(f"table t{i:02} is missing" for i in range(25)))])
+    references = json.loads(render(result, "json", False)[0])["findings"][0]["references"]
+    assert len(references) == 21 and references[-1] == "and 5 more"
 
 
 def test_damaged_summaries_are_unverified():

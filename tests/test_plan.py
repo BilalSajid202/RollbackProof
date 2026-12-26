@@ -219,6 +219,15 @@ def test_outside_a_repository(project, tmp_path):
     assert codes(p.run("plan")) == ["REPOSITORY_UNAVAILABLE"]
 
 
+def test_linked_worktree(project, tmp_path):
+    p = project()
+    git(p.path, "worktree", "add", "-q", "--detach", str(tmp_path / "linked"), "HEAD")
+    p.path = tmp_path / "linked"
+    assert p.run("plan")["verdict"] == "PASS"
+    p.write("new.py", "")
+    assert codes(p.run("plan")) == ["DIRTY_INPUT"]
+
+
 def test_disagreeing_environments_are_refused(project):
     p = project()
     p.registry["probes"]["customer_read"]["base"]["settings"] = "other.settings"

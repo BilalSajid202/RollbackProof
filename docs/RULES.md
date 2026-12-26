@@ -26,6 +26,7 @@ INCOMPLETE, REVIEW, PASS. The coverage flag is reported separately.
 | `DEPENDENCY_MISMATCH` | A release environment differs from the lock file of its commit. | Rebuild the environment from the lock file of that release. |
 | `DEPENDENCY_MISSING` | A release environment lacks a required package. | Install the locked dependencies in that environment. |
 | `DIRTY_INPUT` | The checkout has changes that the named commit does not contain. | Commit the changes, or name a separately staged snapshot by its commit ID or tag. |
+| `ENGINE_LIMITATION` | A migration needs a privilege or extension that the isolated database lacks. | Install the extension on this host, or separate the privileged step from the release. |
 | `ENGINE_UNAVAILABLE` | The selected database engine is not available. | Install the matching database binaries and name their directory in the registry. |
 | `FIXTURE_FAILED` | Synthetic records could not be loaded. | Run the fixture loader against its own release. |
 | `GIT_UNAVAILABLE` | No usable local Git was found. | Install Git on this host. |
@@ -52,7 +53,6 @@ INCOMPLETE, REVIEW, PASS. The coverage flag is reported separately.
 | `RUN_TIMEOUT` | The run exceeded its time limit. | Select fewer probes or raise the local limit. |
 | `SETTINGS_UNSUPPORTED` | The settings of a release define more than one database. | Supply settings with a single database for this check. |
 | `SOURCE_UNSUPPORTED` | A release contains content that cannot be staged safely. | Remove submodules and links that leave the tree, or stage a separate snapshot. |
-| `STEP_TIMEOUT` | A preparation step exceeded its time limit. | Reduce the fixture or raise the local limit. |
 | `SUMMARY_LIMIT` | The result does not fit the restricted summary. | Run the command without --summary-only. |
 
 ## Advice (REVIEW)

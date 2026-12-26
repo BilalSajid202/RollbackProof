@@ -159,7 +159,7 @@ def compare_lock(environment: Environment, path: str, data: bytes | None) -> Non
     wrong = {name for name, version in installed.items() if name in versions and version not in versions[name]}
     wrong |= {name for name in needed if name not in installed}
     if wrong or "django" not in versions:
-        raise Stop("DEPENDENCY_MISMATCH", references=tuple(sorted(wrong)[:20]))
+        raise Stop("DEPENDENCY_MISMATCH", references=tuple(sorted(wrong)))
 
 
 def supported_host() -> bool:

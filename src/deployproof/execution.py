@@ -36,7 +36,7 @@ class Execution:
 
     # Children -----------------------------------------------------------
 
-    def _step(self, release: str, state: str, step: str, limit: float | None = None, **config) -> dict:
+    def _step(self, release: str, state: str, step: str, limit: float = float("inf"), **config) -> dict:
         left = self.deadline - time.monotonic()
         if left <= 0:
             raise Stop("RUN_TIMEOUT")
@@ -48,8 +48,8 @@ class Execution:
             {"step": step, "settings": side.settings, "source_root": side.source_root, "environment": dict(side.environment),
              "database": database, "vendor": self.engine.vendor, "memory": self.plan.registry.limits["memory_mb"] << 20, **config},
             binds=[*binds, ("--ro-bind", str(root / "source" / release), "/source"), ("--ro-bind", str(root / "probes"), "/probes")],
-            timeout=min(left, limit or left))
-        if report["status"] == "timeout" and (limit is None or left < limit):
+            timeout=min(left, limit))
+        if report["status"] == "timeout" and left < limit:
             raise Stop("RUN_TIMEOUT")
         return report
 
@@ -87,8 +87,8 @@ class Execution:
         status, phase, reason = report["status"], report["phase"], report["reason"]
         if status == "invalid":
             code = "RESULT_INVALID"
-        elif status == "timeout":
-            code = "STEP_TIMEOUT"
+        elif status == "limitation":
+            code = "ENGINE_LIMITATION"
         elif status == "settings":
             code = "MIGRATIONS_DISABLED" if reason == "MIGRATIONS_DISABLED" else "SETTINGS_UNSUPPORTED"
         else:
@@ -204,7 +204,8 @@ class Execution:
                     failed = True
                 else:
                     self.findings.append(Finding("ATTRIBUTION_WITHHELD", **place))
-            if gaps and not failed and cell.name != ROLLBACK and not missing:
+            covered = cell.name == ROLLBACK and any(c.name == "A/B" for c in self.plan.cells)  # the same gaps, already reported
+            if gaps and not failed and not covered and not missing:
                 self.findings.append(Finding("SCHEMA_GAP", cell=cell.name, references=gaps))
 
     def _gaps(self, cell: Cell) -> list[str]:
@@ -216,8 +217,11 @@ class Execution:
         models = self.models[cell.release]
         found = _compare(models, self.states[met].tables)
         if met != own and own in self.states:
-            known = set(_compare(models, self.states[own].tables))
+            before, after = self.states[own].tables, self.states[met].tables
+            known = set(_compare(models, before))
             found = [gap for gap in found if gap not in known]
+            found += [f"column {table}.{c} is stricter: it became required" for table, columns in sorted(models.items()) for c in columns
+                      if after.get(table, {}).get(c) and before.get(table, {}).get(c) is False]
         return found
 
 

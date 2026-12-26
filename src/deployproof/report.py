@@ -10,6 +10,7 @@ from .model import Finding, Result
 
 SCHEMA_VERSION = 1
 SUMMARY_LIMIT = 4 * 1024
+REFERENCE_LIMIT = 20
 EXIT = {"PASS": 0, "FAIL": 1, "INVALID": 2, "INCOMPLETE": 3, "ERROR": 4, "REVIEW": 5}
 OPERATIONS = ("plan", "check", "clean", "unknown")
 _PRECEDENCE = (("error", "ERROR"), ("invalid", "INVALID"), ("block", "FAIL"), ("incomplete", "INCOMPLETE"), ("review", "REVIEW"))
@@ -59,7 +60,9 @@ def _describe(finding: Finding) -> dict:
         if getattr(finding, key):
             item[key] = clean(getattr(finding, key))
     if finding.references:
-        item["references"] = [clean(r) for r in finding.references[:20]]
+        item["references"] = [clean(r) for r in finding.references[:REFERENCE_LIMIT]]
+        if len(finding.references) > REFERENCE_LIMIT:
+            item["references"].append(f"and {len(finding.references) - REFERENCE_LIMIT} more")
     return item
 
 

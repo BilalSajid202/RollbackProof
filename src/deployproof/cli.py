@@ -100,15 +100,20 @@ def evaluate(args) -> Result:
 
 
 def _guarded(args) -> tuple[Result, int | None]:
+    # An early stop still names what was requested. A name that is not valid is raw input and stays out.
+    requested = getattr(args, "profile", "")
+    scope = {"profile": requested} if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", requested) else {}
+    if args.operation == "clean":
+        scope = {"run_id": args.run}
     try:
         return evaluate(args), None
     except Stop as stop:
-        return Result(args.operation, [stop.finding]), None
+        return Result(args.operation, [stop.finding], scope), None
     except KeyboardInterrupt:
-        return Result(args.operation, [Finding("INTERRUPTED")]), INTERRUPT_EXIT
+        return Result(args.operation, [Finding("INTERRUPTED")], scope), INTERRUPT_EXIT
     except (Exception, RecursionError):
         # The exception text may quote inputs, so it is not shown.
-        return Result(args.operation, [Finding("INTERNAL_ERROR")]), None
+        return Result(args.operation, [Finding("INTERNAL_ERROR")], scope), None
 
 
 def _write(data: bytes) -> bool:

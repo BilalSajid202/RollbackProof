@@ -255,6 +255,11 @@ def model_columns():
 
 # Steps ------------------------------------------------------------------
 
+def state_of(error):
+    cause = getattr(error, "__cause__", None)
+    return getattr(cause, "sqlstate", None) or getattr(cause, "pgcode", None)
+
+
 def reason_of(error):
     """Map an exception to a bounded code. Its text may quote data and is dropped."""
     names = [c.__name__ for c in type(error).__mro__]
@@ -264,7 +269,7 @@ def reason_of(error):
         return "ASSERTION_FAILED"
     if isinstance(error, SystemExit):
         return "EXIT_REQUESTED"
-    state = getattr(getattr(error, "__cause__", None), "sqlstate", None) or getattr(getattr(error, "__cause__", None), "pgcode", None)
+    state = state_of(error)
     if state in ("42703", "42P01", "42883", "3F000") or \
             "OperationalError" in names and re.search(r"no such (table|column)|has no column", str(error)):
         return "SCHEMA_OBJECT_MISSING"
@@ -352,7 +357,9 @@ def step_migrate(config):
     try:
         call_command("migrate", interactive=False, verbosity=0)
     except BaseException as error:
-        raise Failure("failed", "migration", reason_of(error), migration=FLAGS.get("migration", "")) from None
+        # Insufficient privilege, unsupported feature and missing extension file say nothing about the release.
+        status = "limitation" if state_of(error) in ("42501", "0A000", "58P01") else "failed"
+        raise Failure(status, "migration", reason_of(error), migration=FLAGS.get("migration", "")) from None
     reset_connection()
     return {"schema": schema.identity()[0], "tables": schema.tables(), "models": model_columns(), "applied": FLAGS.get("applied", 0),
             "project_engine": FLAGS["project_engine"]}

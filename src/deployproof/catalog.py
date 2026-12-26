@@ -83,7 +83,8 @@ CATALOG: dict[str, Entry] = {
     "ROLLBACK_NO_WRITES": Entry("incomplete", "The candidate fixture wrote no rows for the rollback cell.",
                                 "Write representative new values in the candidate fixture."),
     "CELL_NOT_EXECUTED": Entry("incomplete", "A mandatory cell was not executed.", "Resolve the earlier finding, then repeat the check."),
-    "STEP_TIMEOUT": Entry("incomplete", "A preparation step exceeded its time limit.", "Reduce the fixture or raise the local limit."),
+    "ENGINE_LIMITATION": Entry("incomplete", "A migration needs a privilege or extension that the isolated database lacks.",
+                               "Install the extension on this host, or separate the privileged step from the release."),
     "RUN_TIMEOUT": Entry("incomplete", "The run exceeded its time limit.", "Select fewer probes or raise the local limit."),
     # Advice
     "SCHEMA_GAP": Entry("review", "Models of one release do not fit the schema of a selected cell, outside the probes.",
