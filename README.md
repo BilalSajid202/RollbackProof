@@ -2,8 +2,51 @@
 
 Can the previous release keep serving requests after this migration, and can the team roll back after new writes?
 
-DeployProof answers that for Django releases. It runs both releases against the old and the upgraded schema in an isolated local
-database and reports which combination fails. It works offline and has no runtime dependencies. Only exit 0 means the requested
-operation passed.
+A column rename passes every test of the new release, yet the old processes that are still running query a column that no longer exists.
+DeployProof finds this before the deployment. It runs both Django releases against the old and the upgraded schema in an isolated local
+database and reports which combination fails.
 
-See the [specification](DeployProof-SRS.md) and the [implementation plan](docs/PLAN.md).
+```text
+$ deployproof check --profile rollout
+DeployProof check: FAIL
+Coverage complete: yes
+Findings: 1
+
+OLD_CODE_NEW_SCHEMA (block): cell A/B, probe customer_read, phase probe, reason SCHEMA_OBJECT_MISSING
+  The previous release fails on the upgraded schema.
+  See: column shop_customer.full_name is missing
+```
+
+| Code | Schema | Checked | A failure means |
+| --- | --- | --- | --- |
+| Old | Old | Always | The previous release or its fixture is unhealthy |
+| New | New | Always | The candidate fails its own contract |
+| Old | New | Schema first, mixed | Old processes may fail after the migration |
+| New | Old | Code first, mixed | New processes may fail before the migration |
+| Old | New, after new writes | Rollback enabled | Old processes may reject newly written data |
+
+It works offline, has no Python dependencies, never touches your checkout or an existing database, and refuses to start application code
+unless the isolation is verified. Only exit 0 means the requested operation passed.
+
+## Use it
+
+You need Linux x86-64 with CPython 3.11 to 3.14, Git, bubblewrap, one Python environment for each release, and PostgreSQL 13 or later if
+you check with PostgreSQL. The [operator guide](docs/OPERATIONS.md) covers installation, configuration, probes and recovery.
+
+```sh
+deployproof plan --profile rollout     # matrix and prerequisites; runs no project code
+deployproof check --profile rollout    # the real run
+deployproof clean --run RUN_ID         # only after a crash
+```
+
+More: [rule catalog](docs/RULES.md), [specification](DeployProof-SRS.md), [implementation plan](docs/PLAN.md).
+
+## Develop
+
+The tests need Docker, because they run on Linux with two Django environments and PostgreSQL:
+
+```sh
+docker build -f tools/test.Dockerfile --build-arg PYTHON_VERSION=3.12 -t deployproof-dev:3.12 tools
+sh tools/test.sh 3.12
+python tools/build_bundle.py    # offline bundle in dist/
+```

@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "runner": "/usr/bin/bwrap",
+  "postgres": "/usr/lib/postgresql/16/bin",
+  "limits": {
+    "probe_seconds": 60,
+    "run_seconds": 900,
+    "memory_mb": 4096,
+    "parallel_probes": 4
+  },
+  "probes": {
+    "customer_read": {
+      "base": {
+        "interpreter": "/opt/envs/shop-v1/bin/python",
+        "settings": "shop_site.settings",
+        "source_root": ".",
+        "lock": "requirements.lock",
+        "environment": {"SECRET_KEY": "synthetic", "DATABASE_URL": "postgres://unused.invalid/unused"},
+        "fixture": "customers_v1:load",
+        "probe": "customers_v1:read",
+        "arguments": []
+      },
+      "candidate": {
+        "interpreter": "/opt/envs/shop-v2/bin/python",
+        "settings": "shop_site.settings",
+        "source_root": ".",
+        "lock": "requirements.lock",
+        "environment": {"SECRET_KEY": "synthetic", "DATABASE_URL": "postgres://unused.invalid/unused"},
+        "fixture": "customers_v2:write_new_rows",
+        "probe": "customers_v2:read",
+        "arguments": []
+      }
+    },
+    "customer_insert": {
+      "base": {
+        "interpreter": "/opt/envs/shop-v1/bin/python",
+        "settings": "shop_site.settings",
+        "source_root": ".",
+        "lock": "requirements.lock",
+        "environment": {"SECRET_KEY": "synthetic", "DATABASE_URL": "postgres://unused.invalid/unused"},
+        "fixture": "customers_v1:load",
+        "probe": "customers_v1:insert",
+        "arguments": []
+      },
+      "candidate": {
+        "interpreter": "/opt/envs/shop-v2/bin/python",
+        "settings": "shop_site.settings",
+        "source_root": ".",
+        "lock": "requirements.lock",
+        "environment": {"SECRET_KEY": "synthetic", "DATABASE_URL": "postgres://unused.invalid/unused"},
+        "fixture": "customers_v2:write_new_rows",
+        "probe": "customers_v2:insert",
+        "arguments": []
+      }
+    },
+    "invoice_worker": {
+      "base": {
+        "interpreter": "/opt/envs/shop-v1/bin/python",
+        "settings": "shop_site.settings",
+        "source_root": ".",
+        "lock": "requirements.lock",
+        "environment": {"SECRET_KEY": "synthetic", "DATABASE_URL": "postgres://unused.invalid/unused"},
+        "fixture": "customers_v1:load",
+        "probe": "customers_v1:work",
+        "arguments": []
+      },
+      "candidate": {
+        "interpreter": "/opt/envs/shop-v2/bin/python",
+        "settings": "shop_site.settings",
+        "source_root": ".",
+        "lock": "requirements.lock",
+        "environment": {"SECRET_KEY": "synthetic", "DATABASE_URL": "postgres://unused.invalid/unused"},
+        "fixture": "customers_v2:write_new_rows",
+        "probe": "customers_v2:work",
+        "arguments": []
+      }
+    }
+  }
+}
