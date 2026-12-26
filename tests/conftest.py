@@ -23,3 +23,10 @@ def config(private_home):
     (root / "profiles").mkdir(parents=True)
     (root / "probes").mkdir()
     return root
+
+
+@pytest.fixture
+def project(tmp_path, config):
+    from support import Project
+
+    return lambda variant="additive", engine="sqlite": Project(tmp_path, config, variant, engine)
