@@ -50,3 +50,7 @@ docker build -f tools/test.Dockerfile --build-arg PYTHON_VERSION=3.12 -t deployp
 sh tools/test.sh 3.12
 python tools/build_bundle.py    # offline bundle in dist/
 ```
+
+## License
+
+[MIT](LICENSE)

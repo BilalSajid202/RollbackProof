@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tomllib
 import venv
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -118,7 +119,12 @@ def test_bundle_is_complete_and_installs_offline(bundle, tmp_path, config, monke
     assert listed == {p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file()}
     assert {"skills/claude-code/.claude/skills/check-rollout/SKILL.md", "skills/codex/.agents/skills/check-rollout/agents/openai.yaml",
             "examples/profiles/rollout.json", "examples/registry.json", "docs/OPERATIONS.md", "docs/RULES.md",
-            "release/LICENSES.md"} <= listed
+            "release/LICENSES.md", "LICENSE"} <= listed
+    with zipfile.ZipFile(next((bundle / "wheelhouse").glob("*.whl"))) as wheel:
+        names = wheel.namelist()
+        metadata = wheel.read(next(n for n in names if n.endswith(".dist-info/METADATA"))).decode()
+        license_text = wheel.read(next(n for n in names if n.endswith("/LICENSE")))
+    assert "\nLicense-Expression: MIT\n" in metadata and license_text == (ROOT / "LICENSE").read_bytes()
     target = tmp_path / "environment"
     done = install(bundle, target)
     assert done.returncode == 0, done.stderr

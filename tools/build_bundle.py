@@ -35,7 +35,7 @@ def build_wheel(target: Path) -> Path:
     with tempfile.TemporaryDirectory() as temporary:
         source = Path(temporary) / "source"
         shutil.copytree(ROOT / "src/deployproof", source / "src/deployproof", ignore=shutil.ignore_patterns("__pycache__"))
-        for name in ("pyproject.toml", "README.md"):
+        for name in ("pyproject.toml", "README.md", "LICENSE"):
             shutil.copy(ROOT / name, source / name)
         env = {**os.environ, "SOURCE_DATE_EPOCH": git("log", "-1", "--format=%ct") or "1767225600", "PIP_NO_INDEX": "1"}
         subprocess.run([sys.executable, "-m", "pip", "wheel", "--quiet", "--disable-pip-version-check", "--no-deps", "--no-build-isolation",
@@ -56,6 +56,7 @@ def main() -> None:
     (bundle / "release/requirements.lock").write_bytes(f"deployproof=={VERSION} --hash=sha256:{sha256(wheel)}\n".encode())
     for source, target in (("integrations", "skills"), ("examples", "examples"), ("docs", "docs")):
         shutil.copytree(ROOT / source, bundle / target, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy(ROOT / "LICENSE", bundle / "LICENSE")
     shutil.copy(ROOT / "docs/LICENSES.md", bundle / "release/LICENSES.md")
     files = sorted(p for p in bundle.rglob("*") if p.is_file())
     inventory = {"product": "deployproof", "version": VERSION, "commit": git("rev-parse", "HEAD") or "unknown",

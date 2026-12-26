@@ -52,7 +52,6 @@ Five defects were found by looking for ways a run could mislead, and fixed with 
 | Item | Why it is open |
 | --- | --- |
 | Independent review of blocking findings, isolation and limits | Needs a person other than the implementer |
-| License | Needs a decision by the repository owner, see [LICENSES.md](LICENSES.md) |
 | Live acceptance in Claude Code and Codex | Not run. The skill files and the decision rule are tested with a stub. |
 | Reference benchmark with 16 GiB | No such machine was available |
 | Other hosts | Only Debian 12 in privileged containers was tested. A native host, other distributions and PostgreSQL versions other than 15 were not. |

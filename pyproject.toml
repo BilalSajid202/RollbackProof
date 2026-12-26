@@ -7,6 +7,8 @@ name = "deployproof"
 description = "Offline check of Django releases: can the previous release keep serving during and after a migration?"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Muhammad Bilal Sajid" }]
 keywords = ["django", "migrations", "deployment", "rollback", "zero-downtime"]
 dynamic = ["version"]

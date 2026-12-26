@@ -13,7 +13,7 @@ for version in $versions; do
   # --privileged only lets bubblewrap create namespaces inside this disposable container.
   # The source is copied because a mounted directory can be slow.
   docker run --rm --privileged --network none -v "$root:/mnt:ro" --tmpfs /src:exec,mode=1777 --tmpfs /tmp:exec,mode=1777 "deployproof-dev:$version" sh -c '
-    cp -r /mnt/src /mnt/tests /mnt/tools /mnt/examples /mnt/docs /mnt/pyproject.toml /mnt/README.md /mnt/DeployProof-SRS.md /src/ && cd /src || exit 1
+    cp -r /mnt/src /mnt/tests /mnt/tools /mnt/examples /mnt/docs /mnt/pyproject.toml /mnt/README.md /mnt/LICENSE /mnt/DeployProof-SRS.md /src/ && cd /src || exit 1
     [ ! -d /mnt/integrations ] || cp -r /mnt/integrations /src/
     python -m compileall -q src  # every test starts new processes
     ruff check --no-cache -q src tests tools & lint=$!
